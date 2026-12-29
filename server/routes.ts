@@ -1,4 +1,4 @@
-import type { Express } from 'express';
+import type { Express, Request, Response } from 'express';
 import express from 'express';
 import { createServer, type Server } from 'http';
 import { storage } from './storage';
@@ -692,18 +692,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+function filterNonEmptyExcelRows<T extends Record<string, unknown>>(rows: T[]) {
+  return rows
+    .map((row, idx) => ({ row, rowNumber: idx + 2 }))
+    .filter(
+      ({ row }) =>
+        row && Object.keys(row).length > 0 && !Object.values(row).every((val) => !val),
+    );
+}
+
+function createImportResponder(req: Request, res: Response) {
+  const wantsStream =
+    req.query.stream === '1' ||
+    String(req.headers.accept || '')
+      .toLowerCase()
+      .includes('application/x-ndjson');
+
+  const writeLine = (payload: Record<string, unknown>) => {
+    if (!wantsStream || res.writableEnded) return;
+    res.write(`${JSON.stringify(payload)}\n`);
+    const flushable = res as Response & { flush?: () => void };
+    if (typeof flushable.flush === 'function') {
+      flushable.flush();
+    }
+  };
+
+  return {
+    begin() {
+      if (!wantsStream || res.headersSent) return;
+      res.status(200);
+      res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+    },
+    emit(payload: Record<string, unknown>) {
+      writeLine(payload);
+    },
+    complete(payload: Record<string, unknown>) {
+      if (wantsStream) {
+        writeLine({ type: 'complete', ...payload });
+        if (!res.writableEnded) res.end();
+        return;
+      }
+      res.json(payload);
+    },
+    fail(status: number, error: string) {
+      if (wantsStream && res.headersSent) {
+        writeLine({ type: 'error', error });
+        if (!res.writableEnded) res.end();
+        return;
+      }
+      res.status(status).json({ error });
+    },
+  };
+}
+
   // Excel/CSV Import route for Products (imports all fields, linked ingredients, and embedded/URL images)
   app.post('/api/products/import', requireAuth, uploadExcel.single('file'), async (req, res) => {
+    const responder = createImportResponder(req, res);
     try {
       if (!req.file) {
         return res.status(400).json({ error: 'No file uploaded' });
       }
+
+      responder.begin();
+      responder.emit({
+        type: 'stage',
+        message: 'Reading spreadsheet & extracting embedded images...',
+      });
 
       const userId = getAuthenticatedUserId(req);
       const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
       const data = XLSX.utils.sheet_to_json(worksheet, { defval: '' }) as Record<string, unknown>[];
+      const nonEmptyRows = filterNonEmptyExcelRows(data);
 
       const { imagesByDataRow, sheetIngredients } = await extractWorkbookImagesAndSheetIngredients(
         req.file.buffer,
@@ -723,19 +787,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const importedProducts: Awaited<ReturnType<typeof storage.createProduct>>[] = [];
       const errors: string[] = [];
       const baseUrl = getRequestBaseUrl(req);
+      const total = nonEmptyRows.length;
 
-      for (let i = 0; i < data.length; i++) {
+      responder.emit({
+        type: 'start',
+        total,
+        message: total > 0 ? `Starting import of ${total} products...` : 'No rows found to import',
+      });
+
+      for (let idx = 0; idx < nonEmptyRows.length; idx++) {
+        const { row, rowNumber } = nonEmptyRows[idx];
+        const i = rowNumber - 2;
+        let itemLabel = `Row ${rowNumber}`;
         try {
-          const row = data[i];
-          if (!row || Object.keys(row).length === 0 || Object.values(row).every((val) => !val)) {
-            continue;
-          }
-
           const mapped = extractMappedRow(row);
           if (!mapped.name) {
-            errors.push(`Row ${i + 2}: Name is required`);
+            errors.push(`Row ${rowNumber}: Name is required`);
+            responder.emit({
+              type: 'progress',
+              current: idx + 1,
+              total,
+              itemName: itemLabel,
+            });
             continue;
           }
+          itemLabel = String(mapped.name);
+          responder.emit({
+            type: 'stage',
+            current: idx,
+            total,
+            itemName: itemLabel,
+            message: `Importing product ${idx + 1} of ${total}: ${itemLabel}`,
+          });
 
           // Sync latitude/longitude aliases if only one pair is provided
           if (mapped.latitude && !mapped.manufacturingLatitude) {
@@ -793,7 +876,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           const result = importProductSchema.safeParse(mapped);
           if (!result.success) {
-            errors.push(`Row ${i + 2}: ${result.error.errors.map((e) => e.message).join(', ')}`);
+            errors.push(`Row ${rowNumber}: ${result.error.errors.map((e) => e.message).join(', ')}`);
+            responder.emit({
+              type: 'progress',
+              current: idx + 1,
+              total,
+              itemName: itemLabel,
+            });
             continue;
           }
 
@@ -806,13 +895,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
             baseUrl,
           );
           importedProducts.push(product);
+          responder.emit({
+            type: 'progress',
+            current: idx + 1,
+            total,
+            itemName: itemLabel,
+          });
         } catch (error) {
-          console.error(`Error processing row ${i + 2}:`, error);
-          errors.push(`Row ${i + 2}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          console.error(`Error processing row ${rowNumber}:`, error);
+          errors.push(`Row ${rowNumber}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          responder.emit({
+            type: 'progress',
+            current: idx + 1,
+            total,
+            itemName: itemLabel,
+          });
         }
       }
 
-      res.json({
+      responder.complete({
         success: true,
         imported: importedProducts.length,
         errors,
@@ -820,58 +921,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('Import error:', error);
-      res.status(500).json({ error: 'Failed to import products' });
+      responder.fail(500, 'Failed to import products');
     }
   });
 
   // Excel Import/Export routes for Ingredients
   app.post('/api/ingredients/import', requireAuth, uploadExcel.single('file'), async (req, res) => {
+    const responder = createImportResponder(req, res);
     try {
       if (!req.file) {
         return res.status(400).json({ error: 'No file uploaded' });
       }
 
+      responder.begin();
+      responder.emit({
+        type: 'stage',
+        message: 'Reading spreadsheet...',
+      });
+
       const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
-      const data = XLSX.utils.sheet_to_json(worksheet);
+      const data = XLSX.utils.sheet_to_json(worksheet) as Record<string, unknown>[];
+      const nonEmptyRows = filterNonEmptyExcelRows(data);
 
       const importedIngredients: Awaited<ReturnType<typeof storage.createIngredient>>[] = [];
       const errors: string[] = [];
+      const total = nonEmptyRows.length;
 
-      for (let i = 0; i < data.length; i++) {
+      responder.emit({
+        type: 'start',
+        total,
+        message: total > 0 ? `Starting import of ${total} ingredients...` : 'No rows found to import',
+      });
+
+      for (let idx = 0; idx < nonEmptyRows.length; idx++) {
+        const { row, rowNumber } = nonEmptyRows[idx];
+        let itemLabel = `Row ${rowNumber}`;
         try {
-          const row = data[i] as any;
-
-          // Skip empty rows
-          if (!row || Object.keys(row).length === 0 || Object.values(row).every((val) => !val)) {
-            console.log(`Skipping empty row ${i + 2}`);
-            continue;
-          }
-
-          // Map Excel columns to ingredient fields
+          const rawAllergens = row.allergens || row.Allergens || row.ALLERGENS;
           const ingredientData = {
             name: row.name || row.Name || row.NAME,
             category: row.category || row.Category || row.CATEGORY,
             eNumber: row.eNumber || row['E Number'] || row.E_NUMBER || row.enumber,
             allergens:
-              typeof (row.allergens || row.Allergens || row.ALLERGENS) === 'string'
-                ? (row.allergens || row.Allergens || row.ALLERGENS)
-                    .split(',')
-                    .map((a: string) => a.trim())
-                : row.allergens || row.Allergens || row.ALLERGENS || [],
+              typeof rawAllergens === 'string'
+                ? rawAllergens.split(',').map((a: string) => a.trim())
+                : rawAllergens || [],
             details: row.details || row.Details || row.DETAILS || null,
           };
 
           // Validate required fields
           if (!ingredientData.name) {
-            errors.push(`Row ${i + 2}: Name is required`);
+            errors.push(`Row ${rowNumber}: Name is required`);
+            responder.emit({
+              type: 'progress',
+              current: idx + 1,
+              total,
+              itemName: itemLabel,
+            });
             continue;
           }
 
+          itemLabel = String(ingredientData.name);
+          responder.emit({
+            type: 'stage',
+            current: idx,
+            total,
+            itemName: itemLabel,
+            message: `Importing ingredient ${idx + 1} of ${total}: ${itemLabel}`,
+          });
+
           const result = insertIngredientSchema.safeParse(ingredientData);
           if (!result.success) {
-            errors.push(`Row ${i + 2}: ${result.error.errors.map((e) => e.message).join(', ')}`);
+            errors.push(`Row ${rowNumber}: ${result.error.errors.map((e) => e.message).join(', ')}`);
+            responder.emit({
+              type: 'progress',
+              current: idx + 1,
+              total,
+              itemName: itemLabel,
+            });
             continue;
           }
 
@@ -881,12 +1010,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ownerId: getAuthenticatedUserId(req),
           });
           importedIngredients.push(ingredient);
+          responder.emit({
+            type: 'progress',
+            current: idx + 1,
+            total,
+            itemName: itemLabel,
+          });
         } catch (error) {
-          errors.push(`Row ${i + 2}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          errors.push(`Row ${rowNumber}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          responder.emit({
+            type: 'progress',
+            current: idx + 1,
+            total,
+            itemName: itemLabel,
+          });
         }
       }
 
-      res.json({
+      responder.complete({
         success: true,
         imported: importedIngredients.length,
         errors: errors,
@@ -894,7 +1035,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('Import error:', error);
-      res.status(500).json({ error: 'Failed to import ingredients' });
+      responder.fail(500, 'Failed to import ingredients');
     }
   });
 

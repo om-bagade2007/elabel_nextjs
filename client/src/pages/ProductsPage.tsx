@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Plus, Upload, Download, Search } from 'lucide-react';
+import { Plus, Upload, Download, Search, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -7,6 +7,8 @@ import ListPagination from '@/components/ui/ListPagination';
 import ProductsTable from '@/components/tables/ProductsTable';
 import ProductPreviewModal from '@/components/modals/ProductPreviewModal';
 import DeleteConfirmationModal from '@/components/modals/DeleteConfirmationModal';
+import ImportProgressModal from '@/components/modals/ImportProgressModal';
+import { useFileImport } from '@/hooks/use-file-import';
 import { useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -72,32 +74,10 @@ export default function ProductsPage() {
     },
   });
 
-  const importProductsMutation = useMutation({
-    mutationFn: (file: File) => {
-      const formData = new FormData();
-      formData.append('file', file);
-      return apiFetch('/api/products/import', {
-        method: 'POST',
-        body: formData,
-      }).then(async (res) => {
-        if (!res.ok) throw new Error('Failed to import products');
-        return res.json();
-      });
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/products'] });
-      toast({
-        title: 'Import completed',
-        description: `Imported ${data.imported} products${data.errors.length > 0 ? ` with ${data.errors.length} errors` : ''}`,
-      });
-    },
-    onError: () => {
-      toast({
-        title: 'Error',
-        description: 'Failed to import products',
-        variant: 'destructive',
-      });
-    },
+  const { startImport, isImporting, modalProps: importModalProps } = useFileImport({
+    endpoint: '/api/products/import',
+    queryKey: '/api/products',
+    entityLabel: 'products',
   });
 
   const exportProductsMutation = useMutation({
@@ -182,7 +162,7 @@ export default function ProductsPage() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      importProductsMutation.mutate(file);
+      startImport(file);
     }
     // Reset the input so the same file can be selected again
     if (fileInputRef.current) {
@@ -217,9 +197,13 @@ export default function ProductsPage() {
             <Plus className="w-4 h-4 mr-2" />
             New product
           </Button>
-          <Button variant="outline" onClick={handleImport} disabled={importProductsMutation.isPending}>
-            <Upload className="w-4 h-4 mr-2" />
-            Import Excel / CSV
+          <Button variant="outline" onClick={handleImport} disabled={isImporting}>
+            {isImporting ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Upload className="w-4 h-4 mr-2" />
+            )}
+            {isImporting ? 'Importing...' : 'Import Excel / CSV'}
           </Button>
           <Button variant="outline" onClick={() => handleExport('xlsx')} disabled={exportProductsMutation.isPending}>
             <Download className="w-4 h-4 mr-2" />
@@ -314,6 +298,8 @@ export default function ProductsPage() {
         onConfirm={confirmDelete}
         isLoading={deleteProductMutation.isPending}
       />
+
+      <ImportProgressModal {...importModalProps} />
     </div>
   );
 }

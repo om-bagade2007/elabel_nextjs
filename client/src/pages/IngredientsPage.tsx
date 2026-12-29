@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import { Plus, Upload, Download, Search } from 'lucide-react';
+import { Plus, Upload, Download, Search, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ListPagination from '@/components/ui/ListPagination';
 import IngredientsTable from '@/components/tables/IngredientsTable';
+import ImportProgressModal from '@/components/modals/ImportProgressModal';
+import { useFileImport } from '@/hooks/use-file-import';
 import { useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -73,32 +75,10 @@ export default function IngredientsPage() {
     },
   });
 
-  const importIngredientsMutation = useMutation({
-    mutationFn: (file: File) => {
-      const formData = new FormData();
-      formData.append('file', file);
-      return apiFetch('/api/ingredients/import', {
-        method: 'POST',
-        body: formData,
-      }).then(async (res) => {
-        if (!res.ok) throw new Error('Failed to import ingredients');
-        return res.json();
-      });
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/ingredients'] });
-      toast({
-        title: 'Import completed',
-        description: `Imported ${data.imported} ingredients${data.errors.length > 0 ? ` with ${data.errors.length} errors` : ''}`,
-      });
-    },
-    onError: () => {
-      toast({
-        title: 'Error',
-        description: 'Failed to import ingredients',
-        variant: 'destructive',
-      });
-    },
+  const { startImport, isImporting, modalProps: importModalProps } = useFileImport({
+    endpoint: '/api/ingredients/import',
+    queryKey: '/api/ingredients',
+    entityLabel: 'ingredients',
   });
 
   const exportIngredientsMutation = useMutation({
@@ -176,7 +156,7 @@ export default function IngredientsPage() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      importIngredientsMutation.mutate(file);
+      startImport(file);
     }
     // Reset the input so the same file can be selected again
     if (fileInputRef.current) {
@@ -204,9 +184,13 @@ export default function IngredientsPage() {
             <Plus className="w-4 h-4 mr-2" />
             New ingredient
           </Button>
-          <Button variant="outline" onClick={handleImport}>
-            <Upload className="w-4 h-4 mr-2" />
-            Import
+          <Button variant="outline" onClick={handleImport} disabled={isImporting}>
+            {isImporting ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Upload className="w-4 h-4 mr-2" />
+            )}
+            {isImporting ? 'Importing...' : 'Import'}
           </Button>
           <Button variant="outline" onClick={handleExport}>
             <Download className="w-4 h-4 mr-2" />
@@ -259,6 +243,8 @@ export default function IngredientsPage() {
         accept=".xlsx,.xls,.csv"
         style={{ display: 'none' }}
       />
+
+      <ImportProgressModal {...importModalProps} />
     </div>
   );
 }
