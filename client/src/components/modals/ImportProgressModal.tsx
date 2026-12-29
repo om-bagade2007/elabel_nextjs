@@ -39,10 +39,12 @@ export default function ImportProgressModal({
   progress,
 }: ImportProgressModalProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [maxDisplayPercent, setMaxDisplayPercent] = useState(0);
 
   useEffect(() => {
     if (!isOpen) {
       setElapsedSeconds(0);
+      setMaxDisplayPercent(0);
       return;
     }
     const startedAt = Date.now();
@@ -55,19 +57,25 @@ export default function ImportProgressModal({
   const phase = progress?.phase ?? 'uploading';
   const hasRowCounts = typeof progress?.total === 'number' && progress.total > 0;
 
-  let displayPercent = 0;
+  let rawPercent = 0;
   if (phase === 'complete') {
-    displayPercent = 100;
+    rawPercent = 100;
   } else if (phase === 'uploading') {
-    displayPercent = Math.round((progress?.uploadPercent ?? 0) * 0.25);
+    rawPercent = Math.round((progress?.uploadPercent ?? 0) * 0.15);
   } else if (hasRowCounts) {
     const ratio = (progress?.current ?? 0) / (progress?.total ?? 1);
-    displayPercent = Math.min(99, 25 + Math.round(ratio * 74));
+    rawPercent = Math.min(99, 25 + Math.round(ratio * 74));
   } else {
-    // Smooth asymptotic progress while server parses spreadsheet or proxy buffers chunks
-    displayPercent = Math.min(88, Math.round(25 + 63 * (1 - Math.exp(-elapsedSeconds / 10))));
+    // Keep pre-row parsing progress bounded below 25% so row 1 never steps backwards
+    rawPercent = Math.min(24, Math.round(15 + 9 * (1 - Math.exp(-elapsedSeconds / 6))));
   }
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setMaxDisplayPercent((prev) => Math.max(prev, rawPercent));
+  }, [isOpen, rawPercent]);
+
+  const displayPercent = Math.max(maxDisplayPercent, rawPercent);
   const isWaitingWithoutCounts = phase === 'processing' && !hasRowCounts;
   const capitalizedLabel = entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1);
 
@@ -77,10 +85,10 @@ export default function ImportProgressModal({
         showCloseButton={false}
         onEscapeKeyDown={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
-        className="max-w-md"
+        className="w-[calc(100vw-2rem)] max-w-md overflow-hidden"
       >
-        <DialogHeader>
-          <div className="flex items-center gap-3">
+        <DialogHeader className="min-w-0">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
               {phase === 'complete' ? (
                 <CheckCircle2 className="h-6 w-6 text-emerald-600" />
@@ -90,7 +98,7 @@ export default function ImportProgressModal({
                 <Loader2 className="h-6 w-6 animate-spin" />
               )}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <DialogTitle className="text-lg font-semibold">
                 {phase === 'complete'
                   ? `${capitalizedLabel} Imported`
@@ -110,7 +118,7 @@ export default function ImportProgressModal({
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="min-w-0 w-full space-y-4 py-2">
           {/* Step indicators */}
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div
@@ -120,8 +128,8 @@ export default function ImportProgressModal({
                   : 'border-emerald-200 bg-emerald-50/70 text-emerald-700'
               }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-current" />
-              <span>1. Upload</span>
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+              <span className="truncate">1. Upload</span>
             </div>
             <div
               className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 ${
@@ -132,8 +140,8 @@ export default function ImportProgressModal({
                     : 'border-border bg-muted/40 text-muted-foreground'
               }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-current" />
-              <span>2. Process</span>
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+              <span className="truncate">2. Process</span>
             </div>
             <div
               className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 ${
@@ -142,15 +150,15 @@ export default function ImportProgressModal({
                   : 'border-border bg-muted/40 text-muted-foreground'
               }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-current" />
-              <span>3. Done</span>
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+              <span className="truncate">3. Done</span>
             </div>
           </div>
 
           {/* Progress bar + percentage */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="flex items-center gap-2 font-medium text-foreground truncate pr-2">
+          <div className="min-w-0 space-y-2">
+            <div className="flex min-w-0 items-center justify-between gap-3 text-sm">
+              <span className="flex min-w-0 flex-1 items-center gap-2 font-medium text-foreground">
                 <FileSpreadsheet className="h-4 w-4 shrink-0 text-primary" />
                 <span className="truncate">
                   {progress?.stageMessage ||
@@ -164,8 +172,8 @@ export default function ImportProgressModal({
               </span>
             </div>
 
-            <div className="relative">
-              <Progress value={displayPercent} className="h-2.5" />
+            <div className="relative w-full">
+              <Progress value={displayPercent} className="h-2.5 w-full" />
               {isWaitingWithoutCounts && (
                 <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
                   <div className="h-full w-1/3 animate-pulse rounded-full bg-white/25" />
@@ -173,8 +181,8 @@ export default function ImportProgressModal({
               )}
             </div>
 
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>
+            <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span className="truncate">
                 {phase === 'uploading' && progress?.totalBytes
                   ? `${formatBytes(progress.loadedBytes)} of ${formatBytes(progress.totalBytes)}`
                   : hasRowCounts
@@ -183,7 +191,7 @@ export default function ImportProgressModal({
                       ? `Restoring images, ingredients & ${entityLabel}...`
                       : 'All rows saved'}
               </span>
-              <span className="tabular-nums">Elapsed: {formatElapsed(elapsedSeconds)}</span>
+              <span className="shrink-0 tabular-nums">Elapsed: {formatElapsed(elapsedSeconds)}</span>
             </div>
           </div>
 
