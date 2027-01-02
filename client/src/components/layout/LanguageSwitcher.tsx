@@ -30,7 +30,7 @@ export default function LanguageSwitcher({ compact = false, className = '' }: La
           {compact ? currentOption.code.toUpperCase() : currentOption.nativeLabel}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent align="end">
+      <SelectContent align="end" className="max-h-80">
         {SUPPORTED_LANGUAGES.map((lang) => (
           <SelectItem key={lang.code} value={lang.code}>
             <span className="font-medium">{lang.nativeLabel}</span>
