@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -22,17 +23,19 @@ import {
 } from '@/components/ui/form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { categoryOptions, allergenOptions } from '@/lib/mock-data';
+import { translateAllergen, translateOption } from '@/i18n/helpers';
 import type { Ingredient } from '@shared/schema';
 
-const ingredientFormSchema = z.object({
-  name: z.string().min(1, 'Ingredient name is required'),
-  category: z.string().optional(),
-  eNumber: z.string().optional(),
-  details: z.string().optional(),
-  allergens: z.array(z.string()).default([]),
-});
+const buildIngredientSchema = (requiredMsg: string) =>
+  z.object({
+    name: z.string().min(1, requiredMsg),
+    category: z.string().optional(),
+    eNumber: z.string().optional(),
+    details: z.string().optional(),
+    allergens: z.array(z.string()).default([]),
+  });
 
-type IngredientFormData = z.infer<typeof ingredientFormSchema>;
+type IngredientFormData = z.infer<ReturnType<typeof buildIngredientSchema>>;
 
 interface IngredientFormProps {
   ingredient?: Ingredient;
@@ -47,8 +50,9 @@ export default function IngredientForm({
   onCancel,
   isLoading = false,
 }: IngredientFormProps) {
+  const { t } = useTranslation();
   const form = useForm<IngredientFormData>({
-    resolver: zodResolver(ingredientFormSchema),
+    resolver: zodResolver(buildIngredientSchema(t('ingredientForm.nameRequired'))),
     defaultValues: ingredient
       ? {
           name: ingredient.name,
@@ -85,7 +89,7 @@ export default function IngredientForm({
         {/* Ingredient Information */}
         <Card>
           <CardHeader>
-            <CardTitle>Ingredient Information</CardTitle>
+            <CardTitle>{t('ingredientForm.infoCard')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <FormField
@@ -93,9 +97,9 @@ export default function IngredientForm({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Ingredient Name</FormLabel>
+                  <FormLabel>{t('ingredientForm.nameLabel')}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Enter ingredient name" />
+                    <Input {...field} placeholder={t('ingredientForm.namePlaceholder')} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -107,17 +111,17 @@ export default function IngredientForm({
               name="category"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category</FormLabel>
+                  <FormLabel>{t('ingredientForm.categoryLabel')}</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder={t('ingredientForm.categoryPlaceholder')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {categoryOptions.map((category) => (
                         <SelectItem key={category} value={category}>
-                          {category}
+                          {translateOption(t, 'categories', category)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -132,9 +136,9 @@ export default function IngredientForm({
               name="eNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>E Number</FormLabel>
+                  <FormLabel>{t('ingredientForm.eNumberLabel')}</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="e.g. E220" />
+                    <Input {...field} placeholder={t('ingredientForm.eNumberPlaceholder')} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -146,11 +150,11 @@ export default function IngredientForm({
               name="details"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Other Ingredient Details</FormLabel>
+                  <FormLabel>{t('ingredientForm.detailsLabel')}</FormLabel>
                   <FormControl>
                     <Textarea
                       {...field}
-                      placeholder="Additional details about the ingredient..."
+                      placeholder={t('ingredientForm.detailsPlaceholder')}
                       className="h-24"
                     />
                   </FormControl>
@@ -164,7 +168,7 @@ export default function IngredientForm({
         {/* Allergens */}
         <Card>
           <CardHeader>
-            <CardTitle>Allergens</CardTitle>
+            <CardTitle>{t('ingredientForm.allergensCard')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-4">
@@ -181,7 +185,7 @@ export default function IngredientForm({
                     htmlFor={allergen}
                     className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 capitalize"
                   >
-                    {allergen}
+                    {translateAllergen(t, allergen)}
                   </label>
                 </div>
               ))}
@@ -192,10 +196,14 @@ export default function IngredientForm({
         {/* Form Actions */}
         <div className="flex justify-end space-x-4">
           <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={isLoading}>
-            {isLoading ? 'Saving...' : ingredient ? 'Update Ingredient' : 'Save Ingredient'}
+            {isLoading
+              ? t('common.saving')
+              : ingredient
+                ? t('ingredientForm.updateButton')
+                : t('ingredientForm.saveButton')}
           </Button>
         </div>
       </form>

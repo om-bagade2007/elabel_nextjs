@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 import { uploadImportWithProgress, type ImportProgressState } from '@/lib/queryClient';
 
@@ -11,18 +12,20 @@ interface ImportResponse {
 interface UseFileImportOptions {
   endpoint: string;
   queryKey: string;
-  entityLabel: string;
+  entityLabel: 'products' | 'ingredients';
 }
 
 /**
  * Shared mutation + progress state hook for spreadsheet imports with live upload/row progress.
  */
 export function useFileImport({ endpoint, queryKey, entityLabel }: UseFileImportOptions) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [importFile, setImportFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<ImportProgressState | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const localizedEntity = t(`pagination.${entityLabel}`);
 
   const mutation = useMutation({
     mutationFn: async (file: File) => {
@@ -32,7 +35,7 @@ export function useFileImport({ endpoint, queryKey, entityLabel }: UseFileImport
         loadedBytes: 0,
         totalBytes: file.size,
         uploadPercent: 0,
-        stageMessage: 'Preparing upload...',
+        stageMessage: t('importExport.preparingUpload'),
       });
       setIsModalOpen(true);
 
@@ -47,10 +50,17 @@ export function useFileImport({ endpoint, queryKey, entityLabel }: UseFileImport
       setImportFile(null);
       setProgress(null);
       toast({
-        title: 'Import completed',
-        description: `Imported ${data.imported} ${entityLabel}${
-          data.errors?.length ? ` with ${data.errors.length} errors` : ''
-        }`,
+        title: t('importExport.importCompletedTitle'),
+        description: data.errors?.length
+          ? t('importExport.importCompletedDescWithErrors', {
+              count: data.imported,
+              entity: localizedEntity,
+              errors: data.errors.length,
+            })
+          : t('importExport.importCompletedDesc', {
+              count: data.imported,
+              entity: localizedEntity,
+            }),
       });
     },
     onError: (error) => {
@@ -58,9 +68,11 @@ export function useFileImport({ endpoint, queryKey, entityLabel }: UseFileImport
       setImportFile(null);
       setProgress(null);
       toast({
-        title: 'Import failed',
+        title: t('importExport.importFailedTitle'),
         description:
-          error instanceof Error ? error.message : `Failed to import ${entityLabel}`,
+          error instanceof Error
+            ? error.message
+            : t('importExport.importFailedDesc', { entity: localizedEntity }),
         variant: 'destructive',
       });
     },

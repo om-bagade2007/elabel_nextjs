@@ -1,4 +1,6 @@
-import { Edit, MoreVertical, Copy, Trash2, FileText } from 'lucide-react';
+import { Edit, MoreVertical, Copy, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { translateAllergen, translateOption } from '@/i18n/helpers';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -30,25 +32,27 @@ export default function IngredientsTable({
   onDelete,
   onDuplicate,
 }: IngredientsTableProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="overflow-x-auto rounded-[10px] border bg-card">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted border-b border-border">
             <TableHead className="text-left px-6 py-4 text-sm font-semibold text-foreground">
-              Name
+              {t('ingredients.table.name')}
             </TableHead>
             <TableHead className="text-left px-6 py-4 text-sm font-semibold text-foreground">
-              Category
+              {t('ingredients.table.category')}
             </TableHead>
             <TableHead className="text-left px-6 py-4 text-sm font-semibold text-foreground">
-              E Number
+              {t('ingredients.table.eNumber')}
             </TableHead>
             <TableHead className="text-left px-6 py-4 text-sm font-semibold text-foreground">
-              Allergens
+              {t('ingredients.table.allergens')}
             </TableHead>
             <TableHead className="text-left px-6 py-4 text-sm font-semibold text-foreground">
-              Actions
+              {t('ingredients.table.actions')}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -59,7 +63,7 @@ export default function IngredientsTable({
                 <div className="font-medium text-foreground">{ingredient.name}</div>
               </TableCell>
               <TableCell className="px-6 py-4 text-muted-foreground">
-                {ingredient.category || '-'}
+                {ingredient.category ? translateOption(t, 'categories', ingredient.category) : '-'}
               </TableCell>
               <TableCell className="px-6 py-4 text-muted-foreground">{ingredient.eNumber || '-'}</TableCell>
               <TableCell className="px-6 py-4">
@@ -71,12 +75,12 @@ export default function IngredientsTable({
                         variant="secondary"
                         className="bg-orange-100 text-orange-800 hover:bg-orange-100"
                       >
-                        {allergen}
+                        {translateAllergen(t, allergen)}
                       </Badge>
                     ))}
                   </div>
                 ) : (
-                  <span className="text-muted-foreground">None</span>
+                  <span className="text-muted-foreground">{t('common.none')}</span>
                 )}
               </TableCell>
               <TableCell className="px-6 py-4">
@@ -85,7 +89,7 @@ export default function IngredientsTable({
                     variant="ghost"
                     size="sm"
                     onClick={() => onEdit?.(ingredient)}
-                    aria-label={`Edit ${ingredient.name}`}
+                    aria-label={t('ingredients.table.editAria', { name: ingredient.name })}
                     className="text-muted-foreground hover:text-primary p-1"
                   >
                     <Edit className="w-4 h-4" />
@@ -95,7 +99,7 @@ export default function IngredientsTable({
                       <Button
                         variant="ghost"
                         size="sm"
-                        aria-label={`More actions for ${ingredient.name}`}
+                        aria-label={t('ingredients.table.moreActionsAria', { name: ingredient.name })}
                         className="text-muted-foreground hover:text-primary p-1"
                       >
                         <MoreVertical className="w-4 h-4" />
@@ -104,18 +108,18 @@ export default function IngredientsTable({
                     <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuItem onClick={() => onEdit?.(ingredient)}>
                         <Edit className="w-4 h-4 mr-2" />
-                        Edit
+                        {t('ingredients.table.edit')}
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => onDuplicate?.(ingredient)}>
                         <Copy className="w-4 h-4 mr-2" />
-                        Duplicate
+                        {t('ingredients.table.duplicate')}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => onDelete?.(ingredient)}
                         className="text-destructive focus:text-destructive"
                       >
                         <Trash2 className="w-4 h-4 mr-2" />
-                        Delete
+                        {t('ingredients.table.delete')}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

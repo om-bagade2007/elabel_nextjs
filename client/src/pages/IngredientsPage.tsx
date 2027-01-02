@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Plus, Upload, Download, Search, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ListPagination from '@/components/ui/ListPagination';
@@ -13,6 +14,7 @@ import { apiFetch, apiRequest } from '@/lib/queryClient';
 import type { Ingredient } from '@shared/schema';
 
 export default function IngredientsPage() {
+  const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -35,14 +37,14 @@ export default function IngredientsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/ingredients'] });
       toast({
-        title: 'Ingredient deleted successfully',
-        description: 'The ingredient has been removed from your inventory.',
+        title: t('ingredients.deletedTitle'),
+        description: t('ingredients.deletedDescription'),
       });
     },
     onError: () => {
       toast({
-        title: 'Error deleting ingredient',
-        description: 'Please try again.',
+        title: t('ingredients.deleteErrorTitle'),
+        description: t('common.tryAgain'),
         variant: 'destructive',
       });
     },
@@ -62,14 +64,14 @@ export default function IngredientsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/ingredients'] });
       toast({
-        title: 'Ingredient duplicated successfully',
-        description: 'A copy has been created.',
+        title: t('ingredients.duplicatedTitle'),
+        description: t('ingredients.duplicatedDescription'),
       });
     },
     onError: () => {
       toast({
-        title: 'Error duplicating ingredient',
-        description: 'Please try again.',
+        title: t('ingredients.duplicateErrorTitle'),
+        description: t('common.tryAgain'),
         variant: 'destructive',
       });
     },
@@ -100,14 +102,14 @@ export default function IngredientsPage() {
         }),
     onSuccess: () => {
       toast({
-        title: 'Export completed',
-        description: 'Ingredients exported successfully',
+        title: t('ingredients.exportSuccessTitle'),
+        description: t('ingredients.exportSuccessDescription'),
       });
     },
     onError: () => {
       toast({
-        title: 'Error',
-        description: 'Failed to export ingredients',
+        title: t('common.error'),
+        description: t('ingredients.exportError'),
         variant: 'destructive',
       });
     },
@@ -172,8 +174,8 @@ export default function IngredientsPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="mb-2 text-4xl">Ingredients</h1>
-        <p className="text-muted-foreground">Manage ingredients and allergen information</p>
+        <h1 className="mb-2 text-4xl">{t('ingredients.title')}</h1>
+        <p className="text-muted-foreground">{t('ingredients.subtitle')}</p>
       </div>
 
       {/* Actions Bar */}
@@ -182,7 +184,7 @@ export default function IngredientsPage() {
           <Button
             onClick={() => setLocation('/ingredients/create')}>
             <Plus className="w-4 h-4 mr-2" />
-            New ingredient
+            {t('ingredients.newIngredient')}
           </Button>
           <Button variant="outline" onClick={handleImport} disabled={isImporting}>
             {isImporting ? (
@@ -190,18 +192,19 @@ export default function IngredientsPage() {
             ) : (
               <Upload className="w-4 h-4 mr-2" />
             )}
-            {isImporting ? 'Importing...' : 'Import'}
+            {isImporting ? t('ingredients.importing') : t('ingredients.import')}
           </Button>
           <Button variant="outline" onClick={handleExport}>
             <Download className="w-4 h-4 mr-2" />
-            Export
+            {t('ingredients.export')}
           </Button>
         </div>
 
         <div className="relative w-full sm:w-auto">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
           <Input
-            placeholder="Search ingredients..."
+            placeholder={t('ingredients.searchPlaceholder')}
+            aria-label={t('ingredients.searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 w-full sm:w-64"

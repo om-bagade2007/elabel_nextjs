@@ -1,5 +1,7 @@
 import { Eye, Edit, MoreVertical, Copy, Trash2, FileText, ExternalLink, Download } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { downloadQrPng, formatVolume, useDppBase } from '@/components/label/WineLabel';
+import { translateOption } from '@/i18n/helpers';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -33,6 +35,7 @@ export default function ProductsTable({
   onDuplicate,
   onPreview,
 }: ProductsTableProps) {
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
   const dppBase = useDppBase();
   const fileSafe = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -47,17 +50,17 @@ export default function ProductsTable({
         <TableHeader>
           <TableRow className="bg-muted/60 hover:bg-muted/60">
             <TableHead className="w-16 px-4 py-3">
-              <span className="sr-only">Image</span>
+              <span className="sr-only">{t('products.table.image')}</span>
             </TableHead>
-            <TableHead className="px-4 py-3 font-semibold text-foreground">Name</TableHead>
-            <TableHead className="px-4 py-3 font-semibold text-foreground hidden sm:table-cell">Volume</TableHead>
-            <TableHead className="px-4 py-3 font-semibold text-foreground hidden sm:table-cell">Vintage</TableHead>
-            <TableHead className="px-4 py-3 font-semibold text-foreground hidden md:table-cell">Type</TableHead>
-            <TableHead className="px-4 py-3 font-semibold text-foreground hidden lg:table-cell">Sugar</TableHead>
-            <TableHead className="px-4 py-3 font-semibold text-foreground hidden lg:table-cell">Appellation</TableHead>
-            <TableHead className="px-4 py-3 font-semibold text-foreground hidden xl:table-cell">SKU</TableHead>
+            <TableHead className="px-4 py-3 font-semibold text-foreground">{t('products.table.name')}</TableHead>
+            <TableHead className="px-4 py-3 font-semibold text-foreground hidden sm:table-cell">{t('products.table.volume')}</TableHead>
+            <TableHead className="px-4 py-3 font-semibold text-foreground hidden sm:table-cell">{t('products.table.vintage')}</TableHead>
+            <TableHead className="px-4 py-3 font-semibold text-foreground hidden md:table-cell">{t('products.table.type')}</TableHead>
+            <TableHead className="px-4 py-3 font-semibold text-foreground hidden lg:table-cell">{t('products.table.sugar')}</TableHead>
+            <TableHead className="px-4 py-3 font-semibold text-foreground hidden lg:table-cell">{t('products.table.appellation')}</TableHead>
+            <TableHead className="px-4 py-3 font-semibold text-foreground hidden xl:table-cell">{t('products.table.sku')}</TableHead>
             <TableHead className="w-12 px-4 py-3">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t('products.table.actions')}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -82,25 +85,27 @@ export default function ProductsTable({
               </TableCell>
               <TableCell className="hidden sm:table-cell px-4 py-3 text-muted-foreground">{formatVolume(product.netVolume) || '–'}</TableCell>
               <TableCell className="hidden sm:table-cell px-4 py-3 text-muted-foreground">{product.vintage || '–'}</TableCell>
-              <TableCell className="hidden md:table-cell px-4 py-3 text-muted-foreground">{product.wineType || '–'}</TableCell>
+              <TableCell className="hidden md:table-cell px-4 py-3 text-muted-foreground">
+                {product.wineType ? translateOption(t, 'wineTypes', product.wineType) : '–'}
+              </TableCell>
               <TableCell className="hidden lg:table-cell px-4 py-3 text-muted-foreground">{product.sugarContent || '–'}</TableCell>
               <TableCell className="hidden lg:table-cell px-4 py-3 text-muted-foreground">{product.appellation || '–'}</TableCell>
               <TableCell className="hidden xl:table-cell px-4 py-3 text-muted-foreground">{product.sku || '–'}</TableCell>
               <TableCell className="px-4 py-3">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" aria-label={`Actions for ${product.name}`}>
+                    <Button variant="ghost" size="icon" aria-label={t('products.table.actionsFor', { name: product.name })}>
                       <MoreVertical className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
                     <DropdownMenuItem onClick={() => handleViewDetails(product.id)}>
                       <FileText className="mr-2 h-4 w-4" />
-                      Details and label
+                      {t('products.table.detailsAndLabel')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => onPreview?.(product)}>
                       <Eye className="mr-2 h-4 w-4" />
-                      Preview
+                      {t('products.table.preview')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => {
@@ -109,7 +114,7 @@ export default function ProductsTable({
                       }}
                     >
                       <ExternalLink className="mr-2 h-4 w-4" />
-                      Public passport
+                      {t('products.table.publicPassport')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => {
@@ -118,17 +123,17 @@ export default function ProductsTable({
                       }}
                     >
                       <Download className="mr-2 h-4 w-4" />
-                      Download QR code (PNG)
+                      {t('products.table.downloadQrPng')}
                     </DropdownMenuItem>
                     {product.canEdit && (
                       <DropdownMenuItem onClick={() => onEdit?.(product)}>
                         <Edit className="mr-2 h-4 w-4" />
-                        Edit
+                        {t('products.table.edit')}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={() => onDuplicate?.(product)}>
                       <Copy className="mr-2 h-4 w-4" />
-                      Duplicate
+                      {t('products.table.duplicate')}
                     </DropdownMenuItem>
                     {product.canEdit && (
                       <DropdownMenuItem
@@ -136,7 +141,7 @@ export default function ProductsTable({
                         className="text-destructive focus:text-destructive"
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
+                        {t('products.table.delete')}
                       </DropdownMenuItem>
                     )}
                   </DropdownMenuContent>

@@ -1,4 +1,5 @@
 import { useLocation } from 'wouter';
+import { useTranslation } from 'react-i18next';
 import ProductForm from '@/components/forms/ProductForm';
 import { useToast } from '@/hooks/use-toast';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -23,6 +24,7 @@ function getCreateProductErrorMessage(error: unknown): string {
 }
 
 export default function CreateProductPage() {
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -32,15 +34,15 @@ export default function CreateProductPage() {
     onSuccess: (newProduct) => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
       toast({
-        title: 'Product created successfully!',
-        description: `${newProduct.name} has been added to your inventory.`,
+        title: t('productForm.createdTitle'),
+        description: t('productForm.createdDescription', { name: newProduct.name }),
       });
       setLocation('/products');
     },
     onError: (error) => {
       console.error('Product creation failed:', error);
       toast({
-        title: 'Error creating product',
+        title: t('productForm.createErrorTitle'),
         description: getCreateProductErrorMessage(error),
         variant: 'destructive',
       });
@@ -59,8 +61,8 @@ export default function CreateProductPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="mb-2 text-4xl">New product</h1>
-        <p className="text-muted-foreground">Add a new wine product to your inventory</p>
+        <h1 className="mb-2 text-4xl">{t('productForm.newTitle')}</h1>
+        <p className="text-muted-foreground">{t('productForm.newSubtitle')}</p>
       </div>
 
       <ProductForm

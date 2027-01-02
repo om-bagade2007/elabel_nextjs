@@ -1,10 +1,12 @@
 import { useLocation } from 'wouter';
+import { useTranslation } from 'react-i18next';
 import IngredientForm from '@/components/forms/IngredientForm';
 import { useToast } from '@/hooks/use-toast';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 
 export default function CreateIngredientPage() {
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -14,15 +16,15 @@ export default function CreateIngredientPage() {
     onSuccess: (newIngredient) => {
       queryClient.invalidateQueries({ queryKey: ['/api/ingredients'] });
       toast({
-        title: 'Ingredient created successfully!',
-        description: `${newIngredient.name} has been added to your ingredients database.`,
+        title: t('ingredientForm.createdTitle'),
+        description: t('ingredientForm.createdDescription', { name: newIngredient.name }),
       });
       setLocation('/ingredients');
     },
     onError: () => {
       toast({
-        title: 'Error creating ingredient',
-        description: 'Please try again.',
+        title: t('ingredientForm.createErrorTitle'),
+        description: t('common.tryAgain'),
         variant: 'destructive',
       });
     },
@@ -40,8 +42,8 @@ export default function CreateIngredientPage() {
     <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="mb-2 text-4xl">New ingredient</h1>
-        <p className="text-muted-foreground">Add a new ingredient to your database</p>
+        <h1 className="mb-2 text-4xl">{t('ingredientForm.newTitle')}</h1>
+        <p className="text-muted-foreground">{t('ingredientForm.newSubtitle')}</p>
       </div>
 
       <IngredientForm

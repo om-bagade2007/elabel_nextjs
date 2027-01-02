@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { translateOption } from '@/i18n/helpers';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -62,6 +64,7 @@ export default function ProductForm({
   onCancel,
   isLoading = false,
 }: ProductFormProps) {
+  const { t } = useTranslation();
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [imageUploadError, setImageUploadError] = useState<string | null>(null);
   const [selectedImageName, setSelectedImageName] = useState<string | null>(null);
@@ -143,7 +146,7 @@ export default function ProductForm({
     setIsDetectingLocation(true);
     setLocationStatus({
       type: 'detecting',
-      message: 'Automatically fetching manufacturing location...',
+      message: t('productForm.autoFetchingMsg'),
     });
 
     try {
@@ -154,15 +157,14 @@ export default function ProductForm({
         type: loc.source === 'gps' ? 'success' : 'fallback',
         message:
           loc.source === 'gps'
-            ? 'Manufacturing location automatically fetched via GPS. You can edit or add details manually.'
-            : 'Approximate location detected via network. You can modify any details manually below.',
+            ? t('productForm.gpsFetchedMsg')
+            : t('productForm.ipFallbackMsg'),
       });
     } catch (err: any) {
       console.warn('Auto location detection failed:', err);
       setLocationStatus({
         type: 'error',
-        message:
-          'Automatic location detection unavailable. You can enter or search manufacturing details manually.',
+        message: t('productForm.autoLocationUnavailableMsg'),
       });
     } finally {
       setIsDetectingLocation(false);
@@ -193,7 +195,7 @@ export default function ProductForm({
     if (!query) {
       setLocationStatus({
         type: 'error',
-        message: 'Please enter a street address, postal code, city, or estate name (e.g. 33000 Bordeaux, France).',
+        message: t('productForm.searchMissingQueryMsg'),
       });
       return;
     }
@@ -205,18 +207,21 @@ export default function ProductForm({
         applyLocationToForm(result, true);
         setLocationStatus({
           type: 'success',
-          message: `Location & coordinates updated: ${result.latitude}, ${result.longitude}`,
+          message: t('productForm.coordsUpdatedMsg', {
+            lat: result.latitude,
+            lng: result.longitude,
+          }),
         });
       } else {
         setLocationStatus({
           type: 'error',
-          message: 'No coordinates found for this query. You can enter them manually.',
+          message: t('productForm.coordsNotFoundMsg'),
         });
       }
     } catch {
       setLocationStatus({
         type: 'error',
-        message: 'Coordinate search failed. Please enter coordinates manually.',
+        message: t('productForm.coordsSearchFailedMsg'),
       });
     } finally {
       setIsSearchingCoordinates(false);
@@ -230,7 +235,7 @@ export default function ProductForm({
           {/* Product Information */}
           <Card>
             <CardHeader>
-              <CardTitle>Product Information</CardTitle>
+              <CardTitle>{t('productForm.productInfoCard')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -239,13 +244,12 @@ export default function ProductForm({
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Product Name *</FormLabel>
+                      <FormLabel>{t('productForm.nameLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. Clos des Vignes Rouge" />
+                        <Input {...field} placeholder={t('productForm.namePlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        This is the name of the product as you have it on your bottle, without the
-                        vintage.
+                        {t('productForm.nameHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -257,12 +261,12 @@ export default function ProductForm({
                   name="brand"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Brand</FormLabel>
+                      <FormLabel>{t('productForm.brandLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. Domaine Laurent" />
+                        <Input {...field} placeholder={t('productForm.brandPlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Brand, producer or product marketing name.
+                        {t('productForm.brandHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -273,12 +277,12 @@ export default function ProductForm({
                   name="netVolume"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Net Volume (ml)</FormLabel>
+                      <FormLabel>{t('productForm.netVolumeLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 750 ml" />
+                        <Input {...field} placeholder={t('productForm.netVolumePlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Enter the volume of the liquid in ml.
+                        {t('productForm.netVolumeHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -317,7 +321,7 @@ export default function ProductForm({
           {/* Wine Details */}
           <Card>
             <CardHeader>
-              <CardTitle>Wine Details</CardTitle>
+              <CardTitle>{t('productForm.wineDetailsCard')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -326,12 +330,12 @@ export default function ProductForm({
                   name="vintage"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Vintage</FormLabel>
+                      <FormLabel>{t('productForm.vintageLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 2019" />
+                        <Input {...field} placeholder={t('productForm.vintagePlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        The year that the wine was produced. Do not fill for non-vintage wines.
+                        {t('productForm.vintageHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -342,24 +346,23 @@ export default function ProductForm({
                   name="wineType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Wine Type</FormLabel>
+                      <FormLabel>{t('productForm.wineTypeLabel')}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value || undefined}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select wine type" />
+                            <SelectValue placeholder={t('productForm.wineTypePlaceholder')} />
                           </SelectTrigger>
                         </FormControl>
                         <Label className="text-xs text-muted-foreground">
-                          Wine classification by vinification process. Sometimes refered as wine
-                          'colour'.
+                          {t('productForm.wineTypeHelp')}
                         </Label>
                         <SelectContent>
                           {wineTypeOptions.map((type) => (
                             <SelectItem key={type} value={type}>
-                              {type}
+                              {translateOption(t, 'wineTypes', type)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -373,13 +376,12 @@ export default function ProductForm({
                   name="sugarContent"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Sugar Content</FormLabel>
+                      <FormLabel>{t('productForm.sugarContentLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. Dry, Brut" />
+                        <Input {...field} placeholder={t('productForm.sugarContentPlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Sugar content of the wine product, according to EU Regulation No 2019/33,
-                        ANNEX III.
+                        {t('productForm.sugarContentHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -390,12 +392,12 @@ export default function ProductForm({
                   name="appellation"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Appellation</FormLabel>
+                      <FormLabel>{t('productForm.appellationLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. Bordeaux AOC" />
+                        <Input {...field} placeholder={t('productForm.appellationPlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Wine legally defined and protected geographical indication.
+                        {t('productForm.appellationHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -406,12 +408,12 @@ export default function ProductForm({
                   name="alcoholContent"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Alcohol Content</FormLabel>
+                      <FormLabel>{t('productForm.alcoholContentLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 13.5%" />
+                        <Input {...field} placeholder={t('productForm.alcoholContentPlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Alcohol on label (% vol.)
+                        {t('productForm.alcoholContentHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -437,10 +439,9 @@ export default function ProductForm({
           {/* Ingredients */}
           <Card>
             <CardHeader>
-              <CardTitle>Ingredients</CardTitle>
+              <CardTitle>{t('productForm.ingredientsCard')}</CardTitle>
               <CardDescription>
-                Tick ingredients in the order they should appear on the label. Allergens are printed
-                in bold.
+                {t('productForm.ingredientsCardDesc')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -459,21 +460,21 @@ export default function ProductForm({
                 name="packagingGases"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Packaging Gases</FormLabel>
+                    <FormLabel>{t('productForm.packagingGasesLabel')}</FormLabel>
                     <FormControl>
                       <select
                         {...field}
                         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
                       >
-                        <option value="">None</option>
+                        <option value="">{t('packagingGases.none')}</option>
                         <option value="may_happen">
-                          Bottling may happen in a protective atmosphere
+                          {t('packagingGases.may_happen')}
                         </option>
-                        <option value="bottled">Bottled in a protective atmosphere</option>
+                        <option value="bottled">{t('packagingGases.bottled')}</option>
                       </select>
                     </FormControl>
                     <Label className="text-xs text-muted-foreground">
-                      Select an option for bottling atmosphere.
+                      {t('productForm.packagingGasesHelp')}
                     </Label>
                     <FormMessage />
                   </FormItem>
@@ -485,7 +486,7 @@ export default function ProductForm({
           {/* Nutrition Information */}
           <Card>
             <CardHeader>
-              <CardTitle>Nutrition Information</CardTitle>
+              <CardTitle>{t('productForm.nutritionCard')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -494,12 +495,12 @@ export default function ProductForm({
                   name="portionSize"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Portion Size</FormLabel>
+                      <FormLabel>{t('productForm.portionSizeLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 100 ml" />
+                        <Input {...field} placeholder={t('productForm.portionSizePlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Volume of a portion (ml)
+                        {t('productForm.portionSizeHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -524,12 +525,12 @@ export default function ProductForm({
                     name="kcal"
                     render={({ field }) => (
                       <FormItem className="flex-1">
-                        <FormLabel>Energy (kcal)</FormLabel>
+                        <FormLabel>{t('productForm.energyKcalLabel')}</FormLabel>
                         <FormControl>
                           <Input
                             {...field}
                             type="number"
-                            placeholder="e.g. 85"
+                            placeholder={t('productForm.energyKcalPlaceholder')}
                             onChange={(e) => {
                               const value = e.target.value;
                               field.onChange(value);
@@ -549,9 +550,9 @@ export default function ProductForm({
                     name="kj"
                     render={({ field }) => (
                       <FormItem className="flex-1">
-                        <FormLabel>Energy (kJ)</FormLabel>
+                        <FormLabel>{t('productForm.energyKjLabel')}</FormLabel>
                         <FormControl>
-                          <Input {...field} type="number" placeholder="Auto calculated" readOnly />
+                          <Input {...field} type="number" placeholder={t('productForm.energyKjPlaceholder')} readOnly />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -564,11 +565,11 @@ export default function ProductForm({
                   name="fat"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Fat</FormLabel>
+                      <FormLabel>{t('nutrition.fat')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 0g" />
+                        <Input {...field} placeholder={t('productForm.fatPlaceholder')} />
                       </FormControl>
-                      <Label className="text-xs text-muted-foreground">Fat (g)</Label>
+                      <Label className="text-xs text-muted-foreground">{t('productForm.fatHelp')}</Label>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -578,11 +579,11 @@ export default function ProductForm({
                   name="carbohydrates"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Carbohydrates</FormLabel>
+                      <FormLabel>{t('nutrition.carbohydrates')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 2.6g" />
+                        <Input {...field} placeholder={t('productForm.carbohydratesPlaceholder')} />
                       </FormControl>
-                      <Label className="text-xs text-muted-foreground">Carbohydrates (g)</Label>
+                      <Label className="text-xs text-muted-foreground">{t('productForm.carbohydratesHelp')}</Label>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -592,11 +593,11 @@ export default function ProductForm({
                   name="saturates"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Saturates</FormLabel>
+                      <FormLabel>{t('nutrition.saturates')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 0g" />
+                        <Input {...field} placeholder={t('productForm.saturatesPlaceholder')} />
                       </FormControl>
-                      <Label className="text-xs text-muted-foreground">Saturated fat (g)</Label>
+                      <Label className="text-xs text-muted-foreground">{t('productForm.saturatesHelp')}</Label>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -606,11 +607,11 @@ export default function ProductForm({
                   name="sugar"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Sugar</FormLabel>
+                      <FormLabel>{t('nutrition.sugar')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 0.6g" />
+                        <Input {...field} placeholder={t('productForm.sugarPlaceholder')} />
                       </FormControl>
-                      <Label className="text-xs text-muted-foreground">Sugar (g)</Label>
+                      <Label className="text-xs text-muted-foreground">{t('productForm.sugarHelp')}</Label>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -620,11 +621,11 @@ export default function ProductForm({
                   name="protein"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Protein</FormLabel>
+                      <FormLabel>{t('nutrition.protein')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 0.1g" />
+                        <Input {...field} placeholder={t('productForm.proteinPlaceholder')} />
                       </FormControl>
-                      <Label className="text-xs text-muted-foreground">Protein (g)</Label>
+                      <Label className="text-xs text-muted-foreground">{t('productForm.proteinHelp')}</Label>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -634,11 +635,11 @@ export default function ProductForm({
                   name="salt"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Salt</FormLabel>
+                      <FormLabel>{t('nutrition.salt')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 0.01g" />
+                        <Input {...field} placeholder={t('productForm.saltPlaceholder')} />
                       </FormControl>
-                      <Label className="text-xs text-muted-foreground">Salt (g)</Label>
+                      <Label className="text-xs text-muted-foreground">{t('productForm.saltHelp')}</Label>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -650,7 +651,7 @@ export default function ProductForm({
           {/* Responsible Consumption */}
           <Card>
             <CardHeader>
-              <CardTitle>Responsible Consumption</CardTitle>
+              <CardTitle>{t('productForm.responsibleConsumptionCard')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-6">
@@ -664,13 +665,13 @@ export default function ProductForm({
                           <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                         </FormControl>
                         <div className="space-y-1 leading-none">
-                          <FormLabel>Warning against drinking during pregnancy</FormLabel>
+                          <FormLabel>{t('warnings.pregnancyFormTitle')}</FormLabel>
                           <p className="text-xs text-muted-foreground">
-                            Don&apos;t drink during pregnancy and breastfeeding
+                            {t('warnings.pregnancyFormDesc')}
                           </p>
                         </div>
                       </div>
-                      <img src="/pregnancy.svg" alt="Pregnancy warning" className="w-10 h-10" />
+                      <img src="/pregnancy.svg" alt={t('warnings.pregnancyAlt')} className="w-10 h-10" />
                     </FormItem>
                   )}
                 />
@@ -684,13 +685,13 @@ export default function ProductForm({
                           <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                         </FormControl>
                         <div className="space-y-1 leading-none">
-                          <FormLabel>Warning against drinking below legal age</FormLabel>
+                          <FormLabel>{t('warnings.ageFormTitle')}</FormLabel>
                           <p className="text-xs text-muted-foreground">
-                            Don&apos;t drink when below legal drinking age
+                            {t('warnings.ageFormDesc')}
                           </p>
                         </div>
                       </div>
-                      <img src="/below18.svg" alt="Age warning" className="w-10 h-10" />
+                      <img src="/below18.svg" alt={t('warnings.ageAlt')} className="w-10 h-10" />
                     </FormItem>
                   )}
                 />
@@ -704,13 +705,13 @@ export default function ProductForm({
                           <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                         </FormControl>
                         <div className="space-y-1 leading-none">
-                          <FormLabel>Warning against drinking when driving</FormLabel>
+                          <FormLabel>{t('warnings.drivingFormTitle')}</FormLabel>
                           <p className="text-xs text-muted-foreground">
-                            Don&apos;t drink when driving a car, motorbike or operating machinery
+                            {t('warnings.drivingFormDesc')}
                           </p>
                         </div>
                       </div>
-                      <img src="/nocar.svg" alt="Driving warning" className="w-10 h-10" />
+                      <img src="/nocar.svg" alt={t('warnings.drivingAlt')} className="w-10 h-10" />
                     </FormItem>
                   )}
                 />
@@ -721,7 +722,7 @@ export default function ProductForm({
           {/* Certifications */}
           <Card>
             <CardHeader>
-              <CardTitle>Certifications</CardTitle>
+              <CardTitle>{t('productForm.certificationsCard')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-6">
@@ -735,13 +736,13 @@ export default function ProductForm({
                           <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                         </FormControl>
                         <div className="space-y-1 leading-none">
-                          <FormLabel>Organic</FormLabel>
+                          <FormLabel>{t('certifications.organic')}</FormLabel>
                           <p className="text-xs text-muted-foreground">
-                            Certified organic based on EU-Guidelines
+                            {t('certifications.organicDesc')}
                           </p>
                         </div>
                       </div>
-                      <img src="/organic.svg" alt="Organic logo" className="w-10 h-10" />
+                      <img src="/organic.svg" alt={t('certifications.organic')} className="w-10 h-10" />
                     </FormItem>
                   )}
                 />
@@ -755,13 +756,13 @@ export default function ProductForm({
                           <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                         </FormControl>
                         <div className="space-y-1 leading-none">
-                          <FormLabel>Vegetarian</FormLabel>
+                          <FormLabel>{t('certifications.vegetarian')}</FormLabel>
                           <p className="text-xs text-muted-foreground">
-                            Certified Vegetarian by V-Label
+                            {t('certifications.vegetarianDesc')}
                           </p>
                         </div>
                       </div>
-                      <img src="/veg.svg" alt="Vegetarian logo" className="w-10 h-10" />
+                      <img src="/veg.svg" alt={t('certifications.vegetarian')} className="w-10 h-10" />
                     </FormItem>
                   )}
                 />
@@ -775,13 +776,13 @@ export default function ProductForm({
                           <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                         </FormControl>
                         <div className="space-y-1 leading-none">
-                          <FormLabel>Vegan</FormLabel>
+                          <FormLabel>{t('certifications.vegan')}</FormLabel>
                           <p className="text-xs text-muted-foreground">
-                            Certified Vegan by V-Label
+                            {t('certifications.veganDesc')}
                           </p>
                         </div>
                       </div>
-                      <img src="/vegan.svg" alt="Vegan logo" className="w-10 h-10" />
+                      <img src="/vegan.svg" alt={t('certifications.vegan')} className="w-10 h-10" />
                     </FormItem>
                   )}
                 />
@@ -799,10 +800,9 @@ export default function ProductForm({
                       <MapPin className="w-5 h-5" />
                     </div>
                     <div>
-                      <CardTitle className="text-xl">Manufacturing Location Details</CardTitle>
+                      <CardTitle className="text-xl">{t('productForm.manufacturingCard')}</CardTitle>
                       <CardDescription className="mt-1">
-                        Physical facility and GPS coordinates where this product was produced or
-                        bottled.
+                        {t('productForm.manufacturingCardDesc')}
                       </CardDescription>
                     </div>
                   </div>
@@ -817,12 +817,12 @@ export default function ProductForm({
                   {isDetectingLocation ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Fetching location…</span>
+                      <span>{t('productForm.fetchingLocation')}</span>
                     </>
                   ) : (
                     <>
                       <LocateFixed className="w-4 h-4" />
-                      <span>Auto-fetch location</span>
+                      <span>{t('productForm.autoFetchLocation')}</span>
                     </>
                   )}
                 </Button>
@@ -861,13 +861,13 @@ export default function ProductForm({
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80 uppercase tracking-wider">
                     <Sparkles className="w-3.5 h-3.5 text-verified" />
-                    <span>Address / Estate Coordinate Search</span>
+                    <span>{t('productForm.coordSearchHeading')}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Input
                       value={addressSearchQuery}
                       onChange={(e) => setAddressSearchQuery(e.target.value)}
-                      placeholder="Search address, estate, or postal code (e.g. 33000 Bordeaux, France)..."
+                      placeholder={t('productForm.coordSearchPlaceholder')}
                       className="bg-white text-sm"
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
@@ -887,7 +887,7 @@ export default function ProductForm({
                       ) : (
                         <Search className="w-4 h-4 mr-1.5" />
                       )}
-                      Find coordinates
+                      {t('productForm.findCoordinates')}
                     </Button>
                   </div>
                 </div>
@@ -895,9 +895,9 @@ export default function ProductForm({
                 <div className="border-t border-border/70 pt-4 space-y-4">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">GPS coordinates</span>
+                      <span className="text-sm font-semibold text-foreground">{t('productForm.gpsCoordinatesHeading')}</span>
                       <span className="text-xs text-muted-foreground">
-                        Decimal degrees format (WGS 84)
+                        {t('productForm.gpsFormatNote')}
                       </span>
                     </div>
 
@@ -910,7 +910,7 @@ export default function ProductForm({
                           className="inline-flex items-center gap-1 text-verified hover:text-verified font-medium underline"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
-                          Preview on Map
+                          {t('productForm.previewOnMap')}
                         </a>
                       </div>
                     )}
@@ -923,9 +923,9 @@ export default function ProductForm({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="flex items-center justify-between">
-                            <span>Latitude</span>
+                            <span>{t('productForm.latitudeLabel')}</span>
                             <span className="text-xs text-muted-foreground font-normal">
-                              -90.0 to 90.0
+                              {t('productForm.latitudeRange')}
                             </span>
                           </FormLabel>
                           <FormControl>
@@ -937,12 +937,12 @@ export default function ProductForm({
                                 field.onChange(val);
                                 form.setValue('manufacturingLatitude', val);
                               }}
-                              placeholder="e.g. 44.837789"
+                              placeholder={t('productForm.latitudePlaceholder')}
                               className="bg-white font-mono text-sm"
                             />
                           </FormControl>
                           <Label className="text-xs text-muted-foreground">
-                            Latitude of the manufacturing or production facility.
+                            {t('productForm.latitudeHelp')}
                           </Label>
                           <FormMessage />
                         </FormItem>
@@ -955,9 +955,9 @@ export default function ProductForm({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="flex items-center justify-between">
-                            <span>Longitude</span>
+                            <span>{t('productForm.longitudeLabel')}</span>
                             <span className="text-xs text-muted-foreground font-normal">
-                              -180.0 to 180.0
+                              {t('productForm.longitudeRange')}
                             </span>
                           </FormLabel>
                           <FormControl>
@@ -969,12 +969,12 @@ export default function ProductForm({
                                 field.onChange(val);
                                 form.setValue('manufacturingLongitude', val);
                               }}
-                              placeholder="e.g. -0.579180"
+                              placeholder={t('productForm.longitudePlaceholder')}
                               className="bg-white font-mono text-sm"
                             />
                           </FormControl>
                           <Label className="text-xs text-muted-foreground">
-                            Longitude of the manufacturing or production facility.
+                            {t('productForm.longitudeHelp')}
                           </Label>
                           <FormMessage />
                         </FormItem>
@@ -991,16 +991,16 @@ export default function ProductForm({
                   name="manufacturingLocation"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Manufacturing Facility / Estate Name</FormLabel>
+                      <FormLabel>{t('productForm.facilityLabel')}</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           value={field.value || ''}
-                          placeholder="e.g. Domaine Laurent Winery & Cellars"
+                          placeholder={t('productForm.facilityPlaceholder')}
                         />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Name or descriptor of the winery, cellar, or packaging plant.
+                        {t('productForm.facilityHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -1012,16 +1012,16 @@ export default function ProductForm({
                   name="manufacturingAddress"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Street Address</FormLabel>
+                      <FormLabel>{t('productForm.streetLabel')}</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           value={field.value || ''}
-                          placeholder="e.g. 12 Chemin des Vignes"
+                          placeholder={t('productForm.streetPlaceholder')}
                         />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        European street address (number and street name).
+                        {t('productForm.streetHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -1033,9 +1033,9 @@ export default function ProductForm({
                   name="manufacturingPostalCode"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Postal Code</FormLabel>
+                      <FormLabel>{t('productForm.postalCodeLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} value={field.value || ''} placeholder="e.g. 33000" />
+                        <Input {...field} value={field.value || ''} placeholder={t('productForm.postalCodePlaceholder')} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1047,12 +1047,12 @@ export default function ProductForm({
                   name="manufacturingCity"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>City / Town</FormLabel>
+                      <FormLabel>{t('productForm.cityLabel')}</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           value={field.value || ''}
-                          placeholder="e.g. Bordeaux"
+                          placeholder={t('productForm.cityPlaceholder')}
                         />
                       </FormControl>
                       <FormMessage />
@@ -1065,12 +1065,12 @@ export default function ProductForm({
                   name="manufacturingState"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Region / Department</FormLabel>
+                      <FormLabel>{t('productForm.stateLabel')}</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           value={field.value || ''}
-                          placeholder="e.g. Gironde, Nouvelle-Aquitaine"
+                          placeholder={t('productForm.statePlaceholder')}
                         />
                       </FormControl>
                       <FormMessage />
@@ -1083,9 +1083,9 @@ export default function ProductForm({
                   name="manufacturingCountry"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Country</FormLabel>
+                      <FormLabel>{t('productForm.countryLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} value={field.value || ''} placeholder="e.g. France" />
+                        <Input {...field} value={field.value || ''} placeholder={t('productForm.countryPlaceholder')} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1098,10 +1098,9 @@ export default function ProductForm({
           {/* Food Business Operator */}
           <Card>
             <CardHeader>
-              <CardTitle>Food Business Operator</CardTitle>
+              <CardTitle>{t('productForm.fboCard')}</CardTitle>
               <CardDescription>
-                Operator under whose name or business name the food is marketed or, if that operator
-                is not established in the Union, the importer into the Union market.
+                {t('productForm.fboCardDesc')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -1111,23 +1110,23 @@ export default function ProductForm({
                   name="operatorType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Operator Type</FormLabel>
+                      <FormLabel>{t('productForm.operatorTypeLabel')}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value || undefined}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select operator type" />
+                            <SelectValue placeholder={t('productForm.operatorTypePlaceholder')} />
                           </SelectTrigger>
                         </FormControl>
                         <Label className="text-xs text-muted-foreground">
-                          Indication of the bottler, producer, importer or vendor.
+                          {t('productForm.operatorTypeHelp')}
                         </Label>
                         <SelectContent>
                           {operatorTypeOptions.map((type) => (
                             <SelectItem key={type} value={type}>
-                              {type}
+                              {translateOption(t, 'operatorTypes', type)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -1141,12 +1140,12 @@ export default function ProductForm({
                   name="operatorName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Operator Name</FormLabel>
+                      <FormLabel>{t('productForm.operatorNameLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. Domaine Laurent SARL" />
+                        <Input {...field} placeholder={t('productForm.operatorNamePlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Food business operator name.
+                        {t('productForm.operatorNameHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -1158,16 +1157,16 @@ export default function ProductForm({
                 name="operatorAddress"
                 render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Operator Address</FormLabel>
+                      <FormLabel>{t('productForm.operatorAddressLabel')}</FormLabel>
                       <FormControl>
                         <Textarea
                           {...field}
-                          placeholder="e.g. 12 Chemin des Vignes, 33000 Bordeaux, France"
+                          placeholder={t('productForm.operatorAddressPlaceholder')}
                           className="h-20"
                         />
                       </FormControl>
                     <Label className="text-xs text-muted-foreground">
-                      Food business operator address.
+                      {t('productForm.operatorAddressHelp')}
                     </Label>
                     <FormMessage />
                   </FormItem>
@@ -1178,17 +1177,16 @@ export default function ProductForm({
                 name="operatorInfo"
                 render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Additional Operator Information</FormLabel>
+                      <FormLabel>{t('productForm.operatorInfoLabel')}</FormLabel>
                       <FormControl>
                         <Textarea
                           {...field}
-                          placeholder="e.g. VAT FR12345678901, contact@domainelaurent.fr"
+                          placeholder={t('productForm.operatorInfoPlaceholder')}
                           className="h-20"
                         />
                       </FormControl>
                     <Label className="text-xs text-muted-foreground">
-                      Optional indications, like a code, VAT number or additional Impressum
-                      information.
+                      {t('productForm.operatorInfoHelp')}
                     </Label>
                     <FormMessage />
                   </FormItem>
@@ -1200,7 +1198,7 @@ export default function ProductForm({
           {/* Logistics */}
           <Card>
             <CardHeader>
-              <CardTitle>Logistics</CardTitle>
+              <CardTitle>{t('productForm.logisticsCard')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1209,12 +1207,12 @@ export default function ProductForm({
                   name="countryOfOrigin"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Country of Origin</FormLabel>
+                      <FormLabel>{t('productForm.countryOfOriginLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. France" />
+                        <Input {...field} placeholder={t('productForm.countryOfOriginPlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Country name or ISO 3166-1 code (e.g. France or FR).
+                        {t('productForm.countryOfOriginHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -1225,12 +1223,12 @@ export default function ProductForm({
                   name="sku"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>SKU</FormLabel>
+                      <FormLabel>{t('productForm.skuLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. BDX-2022-750" />
+                        <Input {...field} placeholder={t('productForm.skuPlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Enter your internal Stock Keeping Unit (SKU) text code.
+                        {t('productForm.skuHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -1241,13 +1239,12 @@ export default function ProductForm({
                   name="ean"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>EAN/GTIN</FormLabel>
+                      <FormLabel>{t('productForm.eanLabel')}</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="e.g. 3760123456789" />
+                        <Input {...field} placeholder={t('productForm.eanPlaceholder')} />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Enter your European Article Number (EAN) or Global Trade Item Number (GTIN)
-                        of your product.
+                        {t('productForm.eanHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -1260,10 +1257,9 @@ export default function ProductForm({
           {/* Portability */}
           <Card>
             <CardHeader>
-              <CardTitle>Portability &amp; External Links (Optional)</CardTitle>
+              <CardTitle>{t('productForm.portabilityCard')}</CardTitle>
               <CardDescription>
-                A public DPP QR code is automatically generated for every product without needing
-                any links below.
+                {t('productForm.portabilityCardDesc')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -1271,11 +1267,9 @@ export default function ProductForm({
                 <Sparkles className="w-5 h-5 text-verified flex-shrink-0 mt-0.5" />
                 <div className="text-xs text-foreground leading-relaxed">
                   <p className="font-semibold text-sm text-foreground mb-0.5">
-                    Automatic DPP QR Code
+                    {t('productForm.autoDppTitle')}
                   </p>
-                  No external link is required! As soon as you save this product, an unauthenticated
-                  Digital Product Passport (DPP) QR code and public e-label webpage are generated
-                  automatically. The fields below are optional for advanced forwarding.
+                  {t('productForm.autoDppDesc')}
                 </div>
               </div>
 
@@ -1285,13 +1279,12 @@ export default function ProductForm({
                   name="externalLink"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>External Link</FormLabel>
+                      <FormLabel>{t('productForm.externalLinkLabel')}</FormLabel>
                       <FormControl>
                         <Input {...field} type="url" placeholder="https://example.com/product" />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Current link already printed in your label from an external URL shortening
-                        service, like Bitly, so you can manage all QR Codes in Open E-Label.
+                        {t('productForm.externalLinkHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -1302,13 +1295,12 @@ export default function ProductForm({
                   name="redirectLink"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Redirect Link</FormLabel>
+                      <FormLabel>{t('productForm.redirectLinkLabel')}</FormLabel>
                       <FormControl>
                         <Input {...field} type="url" placeholder="https://redirect.com/product" />
                       </FormControl>
                       <Label className="text-xs text-muted-foreground">
-                        Redirect/forward this label page to a different e-label site (for
-                        portability).
+                        {t('productForm.redirectLinkHelp')}
                       </Label>
                       <FormMessage />
                     </FormItem>
@@ -1320,7 +1312,7 @@ export default function ProductForm({
                   name="imageUrl"
                   render={({ field }) => (
                     <FormItem className="md:col-span-2">
-                      <FormLabel>Product Image</FormLabel>
+                      <FormLabel>{t('productForm.productImageLabel')}</FormLabel>
                       <FormControl>
                         <div className="flex flex-wrap items-center gap-3">
                           <input
@@ -1377,17 +1369,22 @@ export default function ProductForm({
                             {isUploadingImage ? (
                               <>
                                 <Loader2 className="w-4 h-4 animate-spin" />
-                                <span>Uploading image…</span>
+                                <span>{t('productForm.uploadingImage')}</span>
                               </>
                             ) : (
                               <>
                                 <Upload className="w-4 h-4" />
-                                <span>{field.value ? 'Change product image' : 'Choose product image'}</span>
+                                <span>
+                                  {field.value
+                                    ? t('productForm.changeProductImage')
+                                    : t('productForm.chooseProductImage')}
+                                </span>
                               </>
                             )}
                           </Button>
                           <span className="text-sm text-muted-foreground">
-                            {selectedImageName || (field.value ? 'Image uploaded' : 'JPG, PNG or WEBP up to 5 MB')}
+                            {selectedImageName ||
+                              (field.value ? t('productForm.imageUploaded') : t('productForm.imageSpecHint'))}
                           </span>
                         </div>
                       </FormControl>
@@ -1417,16 +1414,16 @@ export default function ProductForm({
           {/* Form Actions */}
           <div className="flex justify-end space-x-4">
             <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={isLoading || isUploadingImage}>
               {isUploadingImage
-                ? 'Uploading image...'
+                ? t('productForm.uploadingImage')
                 : isLoading
-                  ? 'Saving…'
+                  ? t('common.saving')
                   : product
-                    ? 'Save changes'
-                    : 'Create product'}
+                    ? t('productForm.saveChanges')
+                    : t('productForm.createProduct')}
             </Button>
           </div>
         </form>

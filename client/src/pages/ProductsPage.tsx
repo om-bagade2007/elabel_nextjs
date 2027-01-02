@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Plus, Upload, Download, Search, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +17,7 @@ import { apiFetch, apiRequest } from '@/lib/queryClient';
 import type { Product, ProductWithPermissions } from '@shared/schema';
 
 export default function ProductsPage() {
+  const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -37,16 +39,16 @@ export default function ProductsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
       toast({
-        title: 'Product deleted',
-        description: 'Product has been successfully deleted',
+        title: t('products.deletedTitle'),
+        description: t('products.deletedDescription'),
       });
       setShowDeleteModal(false);
       setSelectedProduct(null);
     },
     onError: () => {
       toast({
-        title: 'Error',
-        description: 'Failed to delete product',
+        title: t('common.error'),
+        description: t('products.deleteError'),
         variant: 'destructive',
       });
     },
@@ -61,14 +63,14 @@ export default function ProductsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
       toast({
-        title: 'Product duplicated',
-        description: 'Product has been successfully duplicated',
+        title: t('products.duplicatedTitle'),
+        description: t('products.duplicatedDescription'),
       });
     },
     onError: () => {
       toast({
-        title: 'Error',
-        description: 'Failed to duplicate product',
+        title: t('common.error'),
+        description: t('products.duplicateError'),
         variant: 'destructive',
       });
     },
@@ -99,14 +101,14 @@ export default function ProductsPage() {
         }),
     onSuccess: () => {
       toast({
-        title: 'Export completed',
-        description: 'Products exported successfully',
+        title: t('products.exportSuccessTitle'),
+        description: t('products.exportSuccessDescription'),
       });
     },
     onError: () => {
       toast({
-        title: 'Error',
-        description: 'Failed to export products',
+        title: t('common.error'),
+        description: t('products.exportError'),
         variant: 'destructive',
       });
     },
@@ -184,8 +186,8 @@ export default function ProductsPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-4xl">Products</h1>
-        <p className="mt-2 text-muted-foreground">Each product has its own label and public passport.</p>
+        <h1 className="text-4xl">{t('products.title')}</h1>
+        <p className="mt-2 text-muted-foreground">{t('products.subtitle')}</p>
       </div>
 
       {/* Actions Bar */}
@@ -195,7 +197,7 @@ export default function ProductsPage() {
             onClick={() => setLocation('/products/create')}
           >
             <Plus className="w-4 h-4 mr-2" />
-            New product
+            {t('products.newProduct')}
           </Button>
           <Button variant="outline" onClick={handleImport} disabled={isImporting}>
             {isImporting ? (
@@ -203,23 +205,23 @@ export default function ProductsPage() {
             ) : (
               <Upload className="w-4 h-4 mr-2" />
             )}
-            {isImporting ? 'Importing...' : 'Import Excel / CSV'}
+            {isImporting ? t('products.importing') : t('products.importExcelCsv')}
           </Button>
           <Button variant="outline" onClick={() => handleExport('xlsx')} disabled={exportProductsMutation.isPending}>
             <Download className="w-4 h-4 mr-2" />
-            Export Excel
+            {t('products.exportExcel')}
           </Button>
           <Button variant="outline" onClick={() => handleExport('csv')} disabled={exportProductsMutation.isPending}>
             <Download className="w-4 h-4 mr-2" />
-            Export CSV
+            {t('products.exportCsv')}
           </Button>
         </div>
 
         <div className="relative w-full sm:w-auto">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
           <Input
-            placeholder="Search products"
-            aria-label="Search products"
+            placeholder={t('products.searchPlaceholder')}
+            aria-label={t('products.searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 w-full sm:w-64"
@@ -229,23 +231,23 @@ export default function ProductsPage() {
 
       {/* Products Table */}
       {isLoading ? (
-        <div className="space-y-2" aria-busy="true" aria-label="Loading products">
+        <div className="space-y-2" aria-busy="true" aria-label={t('products.loadingAria')}>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-16 w-full" />
           ))}
         </div>
       ) : products.length === 0 ? (
         <div role="status" className="rounded-[10px] border border-dashed bg-card px-6 py-16 text-center">
-          <h2 className="text-lg font-semibold">No products yet</h2>
-          <p className="mt-1 text-muted-foreground">Create your first wine, or import a list from Excel.</p>
+          <h2 className="text-lg font-semibold">{t('products.emptyTitle')}</h2>
+          <p className="mt-1 text-muted-foreground">{t('products.emptySubtitle')}</p>
           <Button className="mt-6" onClick={() => setLocation('/products/create')}>
             <Plus className="mr-2 h-4 w-4" />
-            New product
+            {t('products.newProduct')}
           </Button>
         </div>
       ) : filteredProducts.length === 0 ? (
         <p role="status" className="rounded-[10px] border bg-card px-6 py-12 text-center text-muted-foreground">
-          No products match &ldquo;{searchTerm}&rdquo;.
+          {t('products.noMatch', { searchTerm })}
         </p>
       ) : (
         <div className="space-y-4">

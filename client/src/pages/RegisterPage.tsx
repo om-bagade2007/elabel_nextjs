@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,34 +20,36 @@ import { useAuth } from '@/lib/auth';
 import { Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 
-const passwordSchema = z
-  .object({
-    email: z.string().email('Please enter a valid email address'),
-    password: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-      .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-      .regex(/[0-9]/, 'Password must contain at least one number')
-      .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  });
+const buildRegisterSchema = (t: TFunction) =>
+  z
+    .object({
+      email: z.string().email(t('auth.validationInvalidEmail')),
+      password: z
+        .string()
+        .min(8, t('auth.validationPasswordMin8'))
+        .regex(/[A-Z]/, t('auth.validationUppercase'))
+        .regex(/[a-z]/, t('auth.validationLowercase'))
+        .regex(/[0-9]/, t('auth.validationNumber'))
+        .regex(/[^A-Za-z0-9]/, t('auth.validationSpecial')),
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t('auth.validationPasswordsMismatch'),
+      path: ['confirmPassword'],
+    });
 
-type PasswordFormData = z.infer<typeof passwordSchema>;
+type PasswordFormData = z.infer<ReturnType<typeof buildRegisterSchema>>;
 
-function getRegistrationErrorMessage(error?: string) {
+function getRegistrationErrorMessage(t: TFunction, error?: string) {
   if (error?.toLowerCase().includes('rate limit')) {
-    return 'Supabase has temporarily limited signup emails for this project. Wait for the limit to reset before retrying. If you already completed signup, log in instead. For regular testing, configure custom SMTP in Supabase under Authentication > Emails > SMTP Settings.';
+    return t('auth.registerRateLimit');
   }
 
-  return error || 'Please try again';
+  return error || t('common.tryAgain');
 }
 
 export default function RegisterPage() {
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
   const { register } = useAuth();
   const { toast } = useToast();
@@ -53,8 +57,9 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const registerSchema = buildRegisterSchema(t);
   const passwordForm = useForm<PasswordFormData>({
-    resolver: zodResolver(passwordSchema),
+    resolver: zodResolver(registerSchema),
     defaultValues: {
       email: '',
       password: '',
@@ -68,7 +73,7 @@ export default function RegisterPage() {
       console.log('Starting registration process with:', {
         email: data.email,
         passwordLength: data.password.length,
-        passwordValid: passwordSchema.safeParse(data).success,
+        passwordValid: registerSchema.safeParse(data).success,
       });
 
       const result = await register(data.email, data.password);
@@ -76,17 +81,16 @@ export default function RegisterPage() {
 
       if (result.success) {
         toast({
-          title: 'Registration successful! 🎉',
-          description:
-            "Please check your email to verify your account. If you don't see it, check your spam folder.",
+          title: t('auth.registerSuccessTitle'),
+          description: t('auth.registerSuccessDescription'),
           duration: 6000,
         });
         setLocation('/login');
       } else {
         console.error('Registration failed:', result.error);
         toast({
-          title: 'Registration failed',
-          description: getRegistrationErrorMessage(result.error),
+          title: t('auth.registerFailedTitle'),
+          description: getRegistrationErrorMessage(t, result.error),
           variant: 'destructive',
           duration: 6000,
         });
@@ -94,8 +98,8 @@ export default function RegisterPage() {
     } catch (error) {
       console.error('Registration error:', error);
       toast({
-        title: 'Error',
-        description: 'An unexpected error occurred. Please try again.',
+        title: t('common.error'),
+        description: t('common.unexpectedError'),
         variant: 'destructive',
         duration: 6000,
       });
@@ -108,109 +112,110 @@ export default function RegisterPage() {
     <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Create Account</CardTitle>
-          <CardDescription>Create an account with your email and password</CardDescription>
+          <CardTitle>{t('auth.registerTitle')}</CardTitle>
+          <CardDescription>{t('auth.registerSubtitle')}</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...passwordForm}>
-                <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
-                  <FormField
-                    control={passwordForm.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter your email" type="email" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={passwordForm.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Password</FormLabel>
-                        <div className="relative">
-                          <FormControl>
-                            <Input
-                              placeholder="Enter your password"
-                              type={showPassword ? 'text' : 'password'}
-                              className="pr-10"
-                              {...field}
-                            />
-                          </FormControl>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2"
-                            aria-label={showPassword ? 'Hide' : 'Show'}
-                            title={showPassword ? 'Hide password' : 'Show password'}
-                            aria-pressed={showPassword}
-                            onClick={() => setShowPassword((visible) => !visible)}
-                          >
-                            {showPassword ? <EyeOff /> : <Eye />}
-                          </Button>
-                        </div>
-                        <FormMessage />
-                        <p className="text-sm text-muted-foreground">
-                          Password must contain at least 8 characters, one uppercase letter, one
-                          lowercase letter, one number, and one special character.
-                        </p>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={passwordForm.control}
-                    name="confirmPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
-                        <div className="relative">
-                          <FormControl>
-                            <Input
-                              placeholder="Confirm your password"
-                              type={showConfirmPassword ? 'text' : 'password'}
-                              className="pr-10"
-                              {...field}
-                            />
-                          </FormControl>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2"
-                            aria-label={
-                              showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
-                            }
-                            aria-pressed={showConfirmPassword}
-                            onClick={() => setShowConfirmPassword((visible) => !visible)}
-                          >
-                            {showConfirmPassword ? <EyeOff /> : <Eye />}
-                          </Button>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />{' '}
-                  <Button
-                    type="submit"
-                    className="w-full h-11 text-base font-medium"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? 'Creating Account...' : 'Create Account'}
-                  </Button>
-                </form>
+            <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
+              <FormField
+                control={passwordForm.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('auth.emailLabel')}</FormLabel>
+                    <FormControl>
+                      <Input placeholder={t('auth.emailPlaceholder')} type="email" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={passwordForm.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('auth.passwordLabel')}</FormLabel>
+                    <div className="relative">
+                      <FormControl>
+                        <Input
+                          placeholder={t('auth.passwordPlaceholder')}
+                          type={showPassword ? 'text' : 'password'}
+                          className="pr-10"
+                          {...field}
+                        />
+                      </FormControl>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2"
+                        aria-label={showPassword ? t('auth.hide') : t('auth.show')}
+                        title={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                        aria-pressed={showPassword}
+                        onClick={() => setShowPassword((visible) => !visible)}
+                      >
+                        {showPassword ? <EyeOff /> : <Eye />}
+                      </Button>
+                    </div>
+                    <FormMessage />
+                    <p className="text-sm text-muted-foreground">
+                      {t('auth.passwordRequirements')}
+                    </p>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={passwordForm.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('auth.confirmPasswordLabel')}</FormLabel>
+                    <div className="relative">
+                      <FormControl>
+                        <Input
+                          placeholder={t('auth.confirmPasswordPlaceholder')}
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          className="pr-10"
+                          {...field}
+                        />
+                      </FormControl>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2"
+                        aria-label={
+                          showConfirmPassword
+                            ? t('auth.hideConfirmPassword')
+                            : t('auth.showConfirmPassword')
+                        }
+                        aria-pressed={showConfirmPassword}
+                        onClick={() => setShowConfirmPassword((visible) => !visible)}
+                      >
+                        {showConfirmPassword ? <EyeOff /> : <Eye />}
+                      </Button>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button
+                type="submit"
+                className="w-full h-11 text-base font-medium"
+                disabled={isLoading}
+              >
+                {isLoading ? t('auth.creatingAccount') : t('auth.createAccountButton')}
+              </Button>
+            </form>
           </Form>
 
           <div className="mt-4 text-center text-sm">
             <p className="text-muted-foreground">
-              Already have an account?{' '}
+              {t('auth.hasAccount')}{' '}
               <Link href="/login" className="font-medium text-primary underline underline-offset-4">
-                Login
+                {t('auth.loginLink')}
               </Link>
             </p>
           </div>

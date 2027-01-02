@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   Pagination,
   PaginationContent,
@@ -14,7 +15,7 @@ interface ListPaginationProps {
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange?: (size: number) => void;
-  itemLabel?: string;
+  itemLabel?: 'products' | 'ingredients' | 'items';
 }
 
 function getVisiblePages(currentPage: number, totalPages: number): Array<number | 'ellipsis'> {
@@ -39,6 +40,7 @@ export default function ListPagination({
   onPageSizeChange,
   itemLabel = 'items',
 }: ListPaginationProps) {
+  const { t } = useTranslation();
   if (totalItems === 0) return null;
 
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
@@ -46,20 +48,21 @@ export default function ListPagination({
   const startItem = (safePage - 1) * pageSize + 1;
   const endItem = Math.min(safePage * pageSize, totalItems);
   const visiblePages = getVisiblePages(safePage, totalPages);
+  const localizedLabel = t(`pagination.${itemLabel}`, { defaultValue: itemLabel });
 
   return (
     <div className="flex flex-col gap-3 rounded-[10px] border bg-card px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <span>
-          Showing <span className="font-medium text-foreground">{startItem}</span>–
-          <span className="font-medium text-foreground">{endItem}</span> of{' '}
-          <span className="font-medium text-foreground">{totalItems}</span> {itemLabel}
+          {t('pagination.showing')} <span className="font-medium text-foreground">{startItem}</span>–
+          <span className="font-medium text-foreground">{endItem}</span> {t('pagination.of')}{' '}
+          <span className="font-medium text-foreground">{totalItems}</span> {localizedLabel}
         </span>
         {onPageSizeChange && (
           <label className="inline-flex items-center gap-1.5 text-xs">
-            <span>Per page</span>
+            <span>{t('pagination.perPage')}</span>
             <select
-              aria-label={`Items per page for ${itemLabel}`}
+              aria-label={t('pagination.itemsPerPageAria', { itemLabel: localizedLabel })}
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               className="rounded-md border border-input bg-background px-2 py-1 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"

@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
 import { useLocation } from 'wouter';
+import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 
 export default function AuthCallbackPage() {
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { setUser } = useAuth();
@@ -17,14 +19,14 @@ export default function AuthCallbackPage() {
       setUser(sessionUser);
       if (isReset) {
         toast({
-          title: 'Verified',
-          description: 'Please enter your new password.',
+          title: t('auth.authVerifiedTitle'),
+          description: t('auth.authVerifiedResetDesc'),
         });
         setLocation('/reset-password');
       } else {
         toast({
-          title: 'Email verified!',
-          description: 'Your account is confirmed and you are now logged in.',
+          title: t('auth.emailVerifiedTitle'),
+          description: t('auth.emailVerifiedDesc'),
         });
         setLocation('/products');
       }
@@ -88,8 +90,8 @@ export default function AuthCallbackPage() {
             completeLogin(retry.data.session.user, isReset);
           } else {
             toast({
-              title: 'Verification complete',
-              description: 'Please log in with your email and password.',
+              title: t('auth.verificationCompleteTitle'),
+              description: t('auth.verificationCompleteDesc'),
             });
             setLocation('/login');
           }
@@ -98,8 +100,8 @@ export default function AuthCallbackPage() {
         if (!active) return;
         console.error('Auth callback error:', error);
         toast({
-          title: 'Authentication failed',
-          description: error.message || 'Please try logging in again',
+          title: t('auth.authFailedTitle'),
+          description: error.message || t('auth.authFailedDesc'),
           variant: 'destructive',
         });
         setLocation('/login');
@@ -110,13 +112,13 @@ export default function AuthCallbackPage() {
     return () => {
       active = false;
     };
-  }, [setLocation, toast, setUser]);
+  }, [setLocation, toast, setUser, t]);
 
   return (
     <div className="container flex items-center justify-center min-h-screen">
       <div className="text-center">
-        <h1 className="mb-4 text-3xl">Completing authentication...</h1>
-        <p className="text-muted-foreground dark:text-gray-400">Please wait while we verify your account.</p>
+        <h1 className="mb-4 text-3xl">{t('auth.completingAuth')}</h1>
+        <p className="text-muted-foreground dark:text-gray-400">{t('auth.completingAuthSubtitle')}</p>
       </div>
     </div>
   );

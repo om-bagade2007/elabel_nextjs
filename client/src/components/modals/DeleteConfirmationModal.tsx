@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import type { Product } from '@shared/schema';
 
 interface DeleteConfirmationModalProps {
@@ -24,6 +25,7 @@ export default function DeleteConfirmationModal({
   onConfirm,
   isLoading = false,
 }: DeleteConfirmationModalProps) {
+  const { t } = useTranslation();
   if (!product) return null;
 
   return (
@@ -35,26 +37,30 @@ export default function DeleteConfirmationModal({
               <AlertTriangle className="w-6 h-6 text-destructive" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-semibold">Delete Product</DialogTitle>
-              <p className="text-sm text-muted-foreground mt-1">This action cannot be undone</p>
+              <DialogTitle className="text-lg font-semibold">
+                {t('modals.deleteProductTitle')}
+              </DialogTitle>
+              <p className="text-sm text-muted-foreground mt-1">{t('modals.deleteCannotUndo')}</p>
             </div>
           </div>
         </DialogHeader>
 
         <div className="py-4">
           <p className="text-foreground/80">
-            Are you sure you want to delete <span className="font-semibold">"{product.name}"</span>?
-            This will permanently remove all product data including nutrition information,
-            ingredients, and certifications.
+            <Trans
+              i18nKey="modals.deleteConfirmText"
+              values={{ name: product.name }}
+              components={{ 1: <span className="font-semibold" /> }}
+            />
           </p>
         </div>
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button variant="destructive" onClick={onConfirm} disabled={isLoading}>
-            {isLoading ? 'Deleting...' : 'Delete Product'}
+            {isLoading ? t('modals.deleting') : t('modals.deleteProductButton')}
           </Button>
         </DialogFooter>
       </DialogContent>

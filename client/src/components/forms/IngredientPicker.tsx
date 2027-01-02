@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'wouter';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { Ingredient } from '@shared/schema';
@@ -7,17 +8,18 @@ type Props = { value?: number[]; onChange: (ids: number[]) => void };
 
 /** Ingredients in label order: the order you tick them is the order printed. */
 export default function IngredientPicker({ value = [], onChange }: Props) {
+  const { t } = useTranslation();
   const { data: ingredients = [], isLoading } = useQuery<Ingredient[]>({ queryKey: ['/api/ingredients'] });
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading ingredients…</p>;
+  if (isLoading) return <p className="text-sm text-muted-foreground">{t('ingredients.picker.loading')}</p>;
   if (!ingredients.length)
     return (
       <p className="text-sm text-muted-foreground">
-        No ingredients yet.{' '}
+        {t('ingredients.picker.noIngredients')}{' '}
         <Link href="/ingredients/create" className="text-primary underline underline-offset-4">
-          Add your first ingredient
+          {t('ingredients.picker.addFirst')}
         </Link>{' '}
-        and it will show up here.
+        {t('ingredients.picker.willShowHere')}
       </p>
     );
 
@@ -25,7 +27,7 @@ export default function IngredientPicker({ value = [], onChange }: Props) {
 
   return (
     <fieldset>
-      <legend className="sr-only">Ingredients</legend>
+      <legend className="sr-only">{t('ingredients.picker.legend')}</legend>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1">
         {ingredients.map((ing) => {
           const position = value.indexOf(ing.id) + 1;
@@ -37,11 +39,16 @@ export default function IngredientPicker({ value = [], onChange }: Props) {
                   {ing.name}
                   {ing.eNumber && <span className="text-muted-foreground"> ({ing.eNumber})</span>}
                   {!!ing.allergens?.length && (
-                    <span className="ml-2 text-xs font-semibold text-primary">Allergen</span>
+                    <span className="ml-2 text-xs font-semibold text-primary">
+                      {t('ingredients.picker.allergenBadge')}
+                    </span>
                   )}
                 </span>
                 {position > 0 && (
-                  <span className="text-xs tabular-nums text-muted-foreground" aria-label={`Position ${position}`}>
+                  <span
+                    className="text-xs tabular-nums text-muted-foreground"
+                    aria-label={t('ingredients.picker.positionAria', { position })}
+                  >
                     {position}
                   </span>
                 )}

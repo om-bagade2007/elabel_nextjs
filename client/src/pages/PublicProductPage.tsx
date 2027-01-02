@@ -2,7 +2,10 @@ import { apiRequest } from '@/lib/queryClient';
 import type { ProductWithIngredients } from '@shared/schema';
 import { useEffect, useState } from 'react';
 import { useParams } from 'wouter';
-import { formatAbv, formatVolume, PACKAGING_GASES } from '@/components/label/WineLabel';
+import { useTranslation } from 'react-i18next';
+import { formatAbv, formatVolume } from '@/components/label/WineLabel';
+import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
+import { translateAllergen, translateOption } from '@/i18n/helpers';
 
 // Arrived by scanning the printed QR: log the scan with the location, if the shopper allows it.
 function useLogScan(productId: number) {
@@ -39,16 +42,17 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 );
 
 const PublicProductPage = () => {
+  const { t } = useTranslation();
   const params = useParams();
   const id = params?.id ? Number.parseInt(params.id, 10) : Number.NaN;
   const [product, setProduct] = useState<ProductWithIngredients | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadErrorKey, setLoadErrorKey] = useState<string | null>(null);
   useLogScan(id);
 
   useEffect(() => {
     let cancelled = false;
     if (!Number.isInteger(id) || id < 1) {
-      setLoadError('This QR code does not point to a product.');
+      setLoadErrorKey('publicPassport.invalidQr');
       return;
     }
     apiRequest(`/api/public/products/${id}`)
@@ -58,56 +62,63 @@ const PublicProductPage = () => {
         if (p.redirectLink) window.location.replace(p.redirectLink);
         else setProduct(p);
       })
-      .catch(
-        () =>
-          !cancelled &&
-          setLoadError('This product could not be loaded. Check your connection and scan again.'),
-      );
+      .catch(() => !cancelled && setLoadErrorKey('publicPassport.loadError'));
     return () => {
       cancelled = true;
     };
   }, [id]);
 
-  if (loadError || !product) {
+  if (loadErrorKey || !product) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-6 text-center text-muted-foreground">
-        <p role={loadError ? 'alert' : 'status'}>{loadError || 'Loading product…'}</p>
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-muted-foreground">
+        <LanguageSwitcher />
+        <p role={loadErrorKey ? 'alert' : 'status'}>
+          {loadErrorKey ? t(loadErrorKey) : t('publicPassport.loadingProduct')}
+        </p>
       </main>
     );
   }
 
   const p = product;
   const ingredients = p.ingredients || [];
-  const allergens = Array.from(new Set(ingredients.flatMap((i) => i.allergens || [])));
+  const allergens = Array.from(
+    new Set(ingredients.flatMap((i) => i.allergens || []).map((a) => translateAllergen(t, a))),
+  );
   const energy = [p.kj && `${p.kj} kJ`, p.kcal && `${p.kcal} kcal`].filter(Boolean).join(' / ');
-  const certifications = [p.organic && 'Organic', p.vegetarian && 'Vegetarian', p.vegan && 'Vegan'].filter(
-    Boolean,
-  ) as string[];
+  const certifications = [
+    p.organic && t('certifications.organic'),
+    p.vegetarian && t('certifications.vegetarian'),
+    p.vegan && t('certifications.vegan'),
+  ].filter(Boolean) as string[];
   const warnings = [
-    p.pregnancyWarning && { src: '/pregnancy.svg', text: 'Not for pregnant women' },
-    p.ageWarning && { src: '/below18.svg', text: 'Not for persons under 18' },
-    p.drivingWarning && { src: '/nocar.svg', text: 'Do not drink and drive' },
+    p.pregnancyWarning && { src: '/pregnancy.svg', text: t('warnings.pregnancyShort') },
+    p.ageWarning && { src: '/below18.svg', text: t('warnings.ageShort') },
+    p.drivingWarning && { src: '/nocar.svg', text: t('warnings.drivingShort') },
   ].filter(Boolean) as { src: string; text: string }[];
   const lat = p.latitude || p.manufacturingLatitude;
   const lng = p.longitude || p.manufacturingLongitude;
   const keyFacts = [
-    ['Volume', formatVolume(p.netVolume)],
-    ['Alcohol', formatAbv(p.alcoholContent)],
-    ['Vintage', p.vintage],
+    [t('publicPassport.volume'), formatVolume(p.netVolume)],
+    [t('publicPassport.alcohol'), formatAbv(p.alcoholContent)],
+    [t('publicPassport.vintage'), p.vintage],
   ].filter(([, v]) => v) as [string, string][];
 
   return (
     <main className="mx-auto min-h-screen max-w-2xl bg-card sm:my-8 sm:min-h-0 sm:rounded-[10px] sm:border">
-      <header className="px-5 pb-6 pt-8 sm:px-8">
-        <p className="text-sm text-muted-foreground">
-          Digital product passport <span className="text-foreground">DPP-{p.id}</span>
-          {p.ean && <>, EAN {p.ean}</>}
-        </p>
+      <header className="px-5 pb-6 pt-6 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            {t('publicPassport.passportLabel')}{' '}
+            <span className="text-foreground">DPP-{p.id}</span>
+            {p.ean && <>, EAN {p.ean}</>}
+          </p>
+          <LanguageSwitcher />
+        </div>
         {p.brand && <p className="mt-4 text-muted-foreground">{p.brand}</p>}
         <h1 className="mt-1 text-4xl leading-tight sm:text-5xl">{p.name}</h1>
         {(p.wineType || p.appellation) && (
           <p className="mt-2 text-muted-foreground">
-            {[p.wineType, p.appellation].filter(Boolean).join(', ')}
+            {[translateOption(t, 'wineTypes', p.wineType), p.appellation].filter(Boolean).join(', ')}
           </p>
         )}
         {keyFacts.length > 0 && (
@@ -129,7 +140,7 @@ const PublicProductPage = () => {
       )}
 
       {ingredients.length > 0 && (
-        <Section title="Ingredients">
+        <Section title={t('publicPassport.ingredients')}>
           <p className="leading-relaxed">
             {ingredients.map((ing, i) => (
               <span key={ing.id} className={ing.allergens?.length ? 'font-bold' : undefined}>
@@ -141,35 +152,43 @@ const PublicProductPage = () => {
           </p>
           {allergens.length > 0 && (
             <p className="mt-3 rounded-md border-l-4 border-primary bg-primary/5 px-3 py-2 text-sm">
-              <span className="font-semibold">Contains:</span> {allergens.join(', ')}
+              <span className="font-semibold">{t('publicPassport.contains')}</span> {allergens.join(', ')}
             </p>
           )}
-          {p.packagingGases && PACKAGING_GASES[p.packagingGases] && (
-            <p className="mt-3 text-sm text-muted-foreground">{PACKAGING_GASES[p.packagingGases]}</p>
+          {p.packagingGases && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {translateOption(t, 'packagingGases', p.packagingGases)}
+            </p>
           )}
         </Section>
       )}
 
       {(energy || p.fat || p.carbohydrates) && (
-        <Section title="Nutrition declaration">
+        <Section title={t('publicPassport.nutritionDeclaration')}>
           <table className="w-full text-sm">
-            <caption className="mb-2 text-left text-muted-foreground">Average values per 100 ml</caption>
+            <caption className="mb-2 text-left text-muted-foreground">
+              {t('publicPassport.nutritionCaption')}
+            </caption>
             <tbody>
-              <Row label="Energy" value={energy} />
-              <Row label="Fat" value={p.fat} />
-              <Row label="of which saturates" value={p.saturates} />
-              <Row label="Carbohydrates" value={p.carbohydrates} />
-              <Row label="of which sugars" value={p.sugar} />
-              <Row label="Protein" value={p.protein} />
-              <Row label="Salt" value={p.salt} />
+              <Row label={t('nutrition.energy')} value={energy} />
+              <Row label={t('nutrition.fat')} value={p.fat} />
+              <Row label={t('nutrition.saturates')} value={p.saturates} />
+              <Row label={t('nutrition.carbohydrates')} value={p.carbohydrates} />
+              <Row label={t('nutrition.sugar')} value={p.sugar} />
+              <Row label={t('nutrition.protein')} value={p.protein} />
+              <Row label={t('nutrition.salt')} value={p.salt} />
             </tbody>
           </table>
-          {p.portionSize && <p className="mt-3 text-sm text-muted-foreground">Portion: {p.portionSize}</p>}
+          {p.portionSize && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {t('publicPassport.portion')} {p.portionSize}
+            </p>
+          )}
         </Section>
       )}
 
       {warnings.length > 0 && (
-        <Section title="Responsible consumption">
+        <Section title={t('publicPassport.responsibleConsumption')}>
           <ul className="space-y-3">
             {warnings.map((w) => (
               <li key={w.src} className="flex items-center gap-3">
@@ -182,7 +201,7 @@ const PublicProductPage = () => {
       )}
 
       {certifications.length > 0 && (
-        <Section title="Certifications">
+        <Section title={t('publicPassport.certifications')}>
           <ul className="flex flex-wrap gap-2">
             {certifications.map((c) => (
               <li key={c} className="rounded-md bg-verified/10 px-3 py-1.5 text-sm font-medium text-verified">
@@ -194,7 +213,7 @@ const PublicProductPage = () => {
       )}
 
       {(p.manufacturingLocation || p.manufacturingAddress || lat) && (
-        <Section title="Where it was made">
+        <Section title={t('publicPassport.whereMade')}>
           <address className="not-italic leading-relaxed">
             {p.manufacturingLocation && <span className="block font-medium">{p.manufacturingLocation}</span>}
             {p.manufacturingAddress && <span className="block">{p.manufacturingAddress}</span>}
@@ -217,29 +236,39 @@ const PublicProductPage = () => {
               rel="noreferrer"
               className="mt-3 inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4"
             >
-              View on map ({Number(lat).toFixed(4)}, {Number(lng).toFixed(4)})
+              {t('publicPassport.viewOnMap')} ({Number(lat).toFixed(4)}, {Number(lng).toFixed(4)})
             </a>
           )}
         </Section>
       )}
 
       {(p.operatorName || p.operatorAddress || p.countryOfOrigin) && (
-        <Section title="Producer">
+        <Section title={t('publicPassport.producer')}>
           <address className="not-italic leading-relaxed">
             {p.operatorType && p.operatorType !== 'None' && (
-              <span className="block text-sm text-muted-foreground">{p.operatorType}</span>
+              <span className="block text-sm text-muted-foreground">
+                {translateOption(t, 'operatorTypes', p.operatorType)}
+              </span>
             )}
             {p.operatorName && <span className="block font-medium">{p.operatorName}</span>}
             {p.operatorAddress && <span className="block whitespace-pre-line">{p.operatorAddress}</span>}
-            {p.countryOfOrigin && <span className="mt-2 block">Product of {p.countryOfOrigin}</span>}
+            {p.countryOfOrigin && (
+              <span className="mt-2 block">
+                {t('publicPassport.productOf', { country: p.countryOfOrigin })}
+              </span>
+            )}
           </address>
           {p.operatorInfo && <p className="mt-3 text-sm text-muted-foreground">{p.operatorInfo}</p>}
         </Section>
       )}
 
       <footer className="border-t px-5 py-6 text-sm text-muted-foreground sm:px-8">
-        Information provided by the producer through Open E-Label.
-        {p.sku && <span className="block">SKU {p.sku}</span>}
+        {t('publicPassport.footer')}
+        {p.sku && (
+          <span className="block">
+            {t('publicPassport.skuPrefix')} {p.sku}
+          </span>
+        )}
       </footer>
     </main>
   );

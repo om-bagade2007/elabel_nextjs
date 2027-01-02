@@ -1,5 +1,5 @@
-import { useLocation } from 'wouter';
-import { useParams } from 'wouter';
+import { useLocation, useParams } from 'wouter';
+import { useTranslation } from 'react-i18next';
 import IngredientForm from '@/components/forms/IngredientForm';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { apiFetch, apiRequest } from '@/lib/queryClient';
 import type { Ingredient } from '@shared/schema';
 
 export default function EditIngredientPage() {
+  const { t } = useTranslation();
   const params = useParams();
   const ingredientId = params.id ? parseInt(params.id) : undefined;
   const [, setLocation] = useLocation();
@@ -30,15 +31,15 @@ export default function EditIngredientPage() {
       queryClient.invalidateQueries({ queryKey: ['/api/ingredients'] });
       queryClient.invalidateQueries({ queryKey: ['/api/ingredients', ingredientId] });
       toast({
-        title: 'Ingredient updated successfully!',
-        description: `${updatedIngredient.name} has been updated.`,
+        title: t('ingredientForm.updatedTitle'),
+        description: t('ingredientForm.updatedDescription', { name: updatedIngredient.name }),
       });
       setLocation('/ingredients');
     },
     onError: () => {
       toast({
-        title: 'Error updating ingredient',
-        description: 'Please try again.',
+        title: t('ingredientForm.updateErrorTitle'),
+        description: t('common.tryAgain'),
         variant: 'destructive',
       });
     },
@@ -61,7 +62,7 @@ export default function EditIngredientPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-center justify-center h-64">
-          <div className="text-muted-foreground">Loading ingredient...</div>
+          <div className="text-muted-foreground">{t('ingredientForm.loadingIngredient')}</div>
         </div>
       </div>
     );
@@ -71,7 +72,7 @@ export default function EditIngredientPage() {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-center justify-center h-64">
-          <div className="text-muted-foreground">Ingredient not found</div>
+          <div className="text-muted-foreground">{t('ingredientForm.notFound')}</div>
         </div>
       </div>
     );
@@ -81,8 +82,8 @@ export default function EditIngredientPage() {
     <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="mb-2 text-4xl">Edit Ingredient</h1>
-        <p className="text-muted-foreground">Update ingredient information</p>
+        <h1 className="mb-2 text-4xl">{t('ingredientForm.editTitle')}</h1>
+        <p className="text-muted-foreground">{t('ingredientForm.editSubtitle')}</p>
       </div>
 
       <IngredientForm

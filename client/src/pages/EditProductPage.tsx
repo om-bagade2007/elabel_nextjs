@@ -1,4 +1,5 @@
 import { useLocation, useParams } from 'wouter';
+import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
@@ -11,6 +12,7 @@ import { z } from 'zod';
 type ProductFormData = z.infer<typeof insertProductSchema>;
 
 export default function EditProductPage() {
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -32,15 +34,15 @@ export default function EditProductPage() {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
       queryClient.invalidateQueries({ queryKey: ['/api/products', productId] });
       toast({
-        title: 'Product updated',
-        description: 'Product has been successfully updated',
+        title: t('productForm.updatedTitle'),
+        description: t('productForm.updatedDescription'),
       });
       setLocation('/products');
     },
     onError: () => {
       toast({
-        title: 'Error',
-        description: 'Failed to update product',
+        title: t('common.error'),
+        description: t('productForm.updateErrorDescription'),
         variant: 'destructive',
       });
     },
@@ -74,11 +76,11 @@ export default function EditProductPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="text-center">
-          <h1 className="mb-4 text-3xl">Product Not Found</h1>
-          <p className="text-muted-foreground mb-4">The product you're trying to edit doesn't exist.</p>
+          <h1 className="mb-4 text-3xl">{t('productForm.notFoundTitle')}</h1>
+          <p className="text-muted-foreground mb-4">{t('productForm.notFoundSubtitle')}</p>
           <Button onClick={() => setLocation('/products')}>
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Products
+            {t('productForm.backToProducts')}
           </Button>
         </div>
       </div>
@@ -89,13 +91,13 @@ export default function EditProductPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="text-center">
-          <h1 className="mb-4 text-3xl">You cannot edit this product</h1>
+          <h1 className="mb-4 text-3xl">{t('productForm.cannotEditTitle')}</h1>
           <p className="text-muted-foreground mb-4">
-            Only the account that created this product can change it.
+            {t('productForm.cannotEditSubtitle')}
           </p>
           <Button onClick={() => setLocation('/products')}>
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Products
+            {t('productForm.backToProducts')}
           </Button>
         </div>
       </div>
@@ -113,11 +115,11 @@ export default function EditProductPage() {
             className="flex items-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back
+            {t('productForm.back')}
           </Button>
         </div>
-        <h1 className="mb-2 text-4xl">Edit Product</h1>
-        <p className="text-muted-foreground">Update product information and details</p>
+        <h1 className="mb-2 text-4xl">{t('productForm.editTitle')}</h1>
+        <p className="text-muted-foreground">{t('productForm.editSubtitle')}</p>
       </div>
 
       {/* Form */}

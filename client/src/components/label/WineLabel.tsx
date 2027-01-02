@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import QRCode from 'qrcode';
 import { useQuery } from '@tanstack/react-query';
 import type { ProductWithIngredients } from '@shared/schema';
@@ -136,18 +137,19 @@ function Lines({
   );
 }
 
-const OPERATOR_LABEL: Record<string, string> = {
-  Bottler: 'Bottled by',
-  Packager: 'Packed by',
-  Producer: 'Produced by',
-  Vendor: 'Sold by',
-  Importer: 'Imported by',
-  'Producer and Bottler': 'Produced and bottled by',
+const OPERATOR_LABEL_KEY: Record<string, string> = {
+  Bottler: 'operatorTypes.label.Bottler',
+  Packager: 'operatorTypes.label.Packager',
+  Producer: 'operatorTypes.label.Producer',
+  Vendor: 'operatorTypes.label.Vendor',
+  Importer: 'operatorTypes.label.Importer',
+  'Producer and Bottler': 'operatorTypes.label.Producer and Bottler',
 };
 
 type Props = { product: ProductWithIngredients; qrUrl: string; className?: string };
 
 const WineLabel = forwardRef<SVGSVGElement, Props>(({ product: p, qrUrl, className }, ref) => {
+  const { t } = useTranslation();
   const effectiveQr = qrUrl || p.qrUrl;
   const qr = effectiveQr ? qrPath(effectiveQr) : null;
   const inner = W - PAD * 2;
@@ -163,12 +165,13 @@ const WineLabel = forwardRef<SVGSVGElement, Props>(({ product: p, qrUrl, classNa
   });
   const ingredientLines = wrap(ingredientWords, inner, 2.8, 5);
 
-  const energy = p.kcal || p.kj ? `Energy per 100 ml: ${[p.kj && `${p.kj} kJ`, p.kcal && `${p.kcal} kcal`].filter(Boolean).join(' / ')}` : '';
+  const energyValue = [p.kj && `${p.kj} kJ`, p.kcal && `${p.kcal} kcal`].filter(Boolean).join(' / ');
+  const energy = energyValue ? t('label.energyPer100ml', { energy: energyValue }) : '';
 
   const warnings = [
-    p.pregnancyWarning && { href: '/pregnancy.svg', title: 'Not for pregnant women' },
-    p.ageWarning && { href: '/below18.svg', title: 'Not for persons under 18' },
-    p.drivingWarning && { href: '/nocar.svg', title: 'Do not drink and drive' },
+    p.pregnancyWarning && { href: '/pregnancy.svg', title: t('warnings.pregnancyShort') },
+    p.ageWarning && { href: '/below18.svg', title: t('warnings.ageShort') },
+    p.drivingWarning && { href: '/nocar.svg', title: t('warnings.drivingShort') },
   ].filter(Boolean) as { href: string; title: string }[];
 
   const operatorWidth = W - PAD * 2 - QR - 4;
@@ -182,6 +185,9 @@ const WineLabel = forwardRef<SVGSVGElement, Props>(({ product: p, qrUrl, classNa
     4,
   );
   const qrY = 80;
+  const operatorPrefix = p.operatorType && OPERATOR_LABEL_KEY[p.operatorType]
+    ? t(OPERATOR_LABEL_KEY[p.operatorType])
+    : '';
 
   return (
     <svg
@@ -191,7 +197,7 @@ const WineLabel = forwardRef<SVGSVGElement, Props>(({ product: p, qrUrl, classNa
       width={`${W}mm`}
       height={`${H}mm`}
       role="img"
-      aria-label={`Wine label for ${p.name}`}
+      aria-label={t('label.ariaLabel', { name: p.name })}
       className={className}
     >
       <rect width={W} height={H} fill="#FFFFFF" />
@@ -213,7 +219,7 @@ const WineLabel = forwardRef<SVGSVGElement, Props>(({ product: p, qrUrl, classNa
       {ingredientLines.length > 0 && (
         <>
           <text x={PAD} y={44} fontFamily={SANS} fontSize={3} fontWeight={700} fill={INK}>
-            Ingredients
+            {t('label.ingredients')}
           </text>
           <Lines lines={ingredientLines} x={PAD} y={48.5} size={2.8} />
         </>
@@ -228,12 +234,17 @@ const WineLabel = forwardRef<SVGSVGElement, Props>(({ product: p, qrUrl, classNa
       ))}
 
       {/* Operator */}
-      {p.operatorType && OPERATOR_LABEL[p.operatorType] && (
-        <Lines lines={[toWords(OPERATOR_LABEL[p.operatorType])]} x={PAD} y={qrY + 3} size={2.4} fill={MUTED} />
+      {operatorPrefix && (
+        <Lines lines={[toWords(operatorPrefix)]} x={PAD} y={qrY + 3} size={2.4} fill={MUTED} />
       )}
       {operatorLines.length > 0 && <Lines lines={operatorLines} x={PAD} y={qrY + 7} size={2.6} />}
       {p.countryOfOrigin && (
-        <Lines lines={[toWords(`Product of ${p.countryOfOrigin}`)]} x={PAD} y={qrY + 21} size={2.6} />
+        <Lines
+          lines={[toWords(t('label.productOf', { country: p.countryOfOrigin }))]}
+          x={PAD}
+          y={qrY + 21}
+          size={2.6}
+        />
       )}
 
       {/* DPP QR: fixed bottom-right */}
@@ -243,7 +254,7 @@ const WineLabel = forwardRef<SVGSVGElement, Props>(({ product: p, qrUrl, classNa
             <path d={qr.d} fill={INK} shapeRendering="crispEdges" />
           </g>
           <text x={W - PAD - QR / 2} y={qrY + QR + 3.5} textAnchor="middle" fontFamily={SANS} fontSize={2.2} fill={MUTED}>
-            Scan for full details
+            {t('label.scanForDetails')}
           </text>
         </>
       )}

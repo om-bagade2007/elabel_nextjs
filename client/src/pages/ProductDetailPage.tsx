@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { ArrowLeft, Download, Copy, Edit, Trash2, Eye, QrCode, Upload, ExternalLink, MapPin, Printer } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -7,6 +8,7 @@ import { useLocation, useRoute } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, apiRequest } from '@/lib/queryClient';
+import { translateOption } from '@/i18n/helpers';
 import ProductPreviewModal from '@/components/modals/ProductPreviewModal';
 import DeleteConfirmationModal from '@/components/modals/DeleteConfirmationModal';
 import WineLabel, {
@@ -15,7 +17,6 @@ import WineLabel, {
   printSvg,
   formatAbv,
   formatVolume,
-  PACKAGING_GASES,
   qrPath,
   useDppUrl,
 } from '@/components/label/WineLabel';
@@ -23,7 +24,7 @@ import type { ProductWithIngredients, ProductWithPermissions } from '@shared/sch
 
 type DetailProduct = ProductWithPermissions & ProductWithIngredients;
 
-function Facts({ title, rows }: { title: string; rows: [string, React.ReactNode][] }) {
+function Facts({ title, rows, notSetLabel }: { title: string; rows: [string, React.ReactNode][]; notSetLabel: string }) {
   return (
     <section className="rounded-[10px] border bg-card p-5 sm:p-6">
       <h2 className="mb-4 text-base font-semibold">{title}</h2>
@@ -31,7 +32,7 @@ function Facts({ title, rows }: { title: string; rows: [string, React.ReactNode]
         {rows.map(([label, value]) => (
           <div key={label}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="mt-0.5">{value || <span className="text-muted-foreground/70">Not set</span>}</dd>
+            <dd className="mt-0.5">{value || <span className="text-muted-foreground/70">{notSetLabel}</span>}</dd>
           </div>
         ))}
       </dl>
@@ -40,6 +41,7 @@ function Facts({ title, rows }: { title: string; rows: [string, React.ReactNode]
 }
 
 export default function ProductDetailPage() {
+  const { t } = useTranslation();
   const [, setLocation] = useLocation();
   const [, params] = useRoute('/products/:id');
   const [showPreview, setShowPreview] = useState(false);
@@ -60,11 +62,11 @@ export default function ProductDetailPage() {
     mutationFn: (id: number) => apiRequest(`/api/products/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
-      toast({ title: 'Product deleted' });
+      toast({ title: t('products.deletedTitle') });
       setLocation('/products');
     },
     onError: () => {
-      toast({ title: 'Could not delete the product', description: 'Try again.', variant: 'destructive' });
+      toast({ title: t('productDetail.deleteError'), description: t('common.tryAgain'), variant: 'destructive' });
     },
   });
 
@@ -76,11 +78,11 @@ export default function ProductDetailPage() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
-      toast({ title: 'Product duplicated' });
+      toast({ title: t('products.duplicatedTitle') });
       setLocation('/products');
     },
     onError: () => {
-      toast({ title: 'Could not duplicate the product', description: 'Try again.', variant: 'destructive' });
+      toast({ title: t('productDetail.duplicateError'), description: t('common.tryAgain'), variant: 'destructive' });
     },
   });
 
@@ -97,10 +99,10 @@ export default function ProductDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products', params?.id] });
-      toast({ title: 'Image uploaded' });
+      toast({ title: t('productDetail.imageUploaded') });
     },
     onError: () => {
-      toast({ title: 'Image upload failed', description: 'Use a JPG or PNG under 5 MB.', variant: 'destructive' });
+      toast({ title: t('productDetail.imageUploadErrorTitle'), description: t('productDetail.imageUploadErrorDesc'), variant: 'destructive' });
     },
   });
 
@@ -108,10 +110,10 @@ export default function ProductDetailPage() {
     mutationFn: () => apiRequest(`/api/products/${params?.id}/image`, { method: 'DELETE' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products', params?.id] });
-      toast({ title: 'Image removed' });
+      toast({ title: t('productDetail.imageRemoved') });
     },
     onError: () => {
-      toast({ title: 'Could not remove the image', variant: 'destructive' });
+      toast({ title: t('productDetail.imageRemoveError'), variant: 'destructive' });
     },
   });
 
@@ -124,7 +126,7 @@ export default function ProductDetailPage() {
 
   const handleCopyLink = (link: string) => {
     navigator.clipboard.writeText(link);
-    toast({ title: 'Link copied' });
+    toast({ title: t('productDetail.linkCopied') });
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -145,7 +147,7 @@ export default function ProductDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading product">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8" aria-busy="true" aria-label={t('productDetail.loadingAria')}>
         <Skeleton className="mb-6 h-10 w-72" />
         <div className="grid gap-6 lg:grid-cols-3">
           <Skeleton className="h-96 lg:col-span-2" />
@@ -158,20 +160,27 @@ export default function ProductDetailPage() {
   if (!product) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
-        <h1 className="text-3xl">Product not found</h1>
-        <p className="mt-2 text-muted-foreground">It may have been deleted, or the link is wrong.</p>
+        <h1 className="text-3xl">{t('productDetail.notFoundTitle')}</h1>
+        <p className="mt-2 text-muted-foreground">{t('productDetail.notFoundSubtitle')}</p>
         <Button onClick={() => setLocation('/products')} className="mt-6" variant="outline">
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to products
+          {t('productDetail.backToProducts')}
         </Button>
       </div>
     );
   }
 
-  const subtitle = [product.brand, product.wineType, product.vintage].filter(Boolean).join(', ');
+  const subtitle = [
+    product.brand,
+    product.wineType ? translateOption(t, 'wineTypes', product.wineType) : undefined,
+    product.vintage,
+  ]
+    .filter(Boolean)
+    .join(', ');
   const ingredients = product.ingredients || [];
   const lat = product.latitude || product.manufacturingLatitude;
   const lng = product.longitude || product.manufacturingLongitude;
+  const notSet = t('common.notSet');
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -181,7 +190,7 @@ export default function ProductDetailPage() {
         className="-ml-3 mb-4 text-muted-foreground"
       >
         <ArrowLeft className="mr-2 h-4 w-4" />
-        Products
+        {t('nav.products')}
       </Button>
 
       <header className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -189,7 +198,7 @@ export default function ProductDetailPage() {
           <h1 className="text-4xl leading-tight sm:text-5xl">{product.name}</h1>
           {subtitle && <p className="mt-2 text-lg text-muted-foreground">{subtitle}</p>}
           <p className="mt-2 text-sm text-muted-foreground">
-            Passport ID <span className="font-medium text-foreground">DPP-{product.id}</span>
+            {t('productDetail.passportId')} <span className="font-medium text-foreground">DPP-{product.id}</span>
             {product.ean && (
               <>
                 {', '}EAN <span className="font-medium text-foreground">{product.ean}</span>
@@ -201,16 +210,16 @@ export default function ProductDetailPage() {
           {product.canEdit && (
             <Button onClick={() => setLocation(`/products/edit/${product.id}`)}>
               <Edit className="mr-2 h-4 w-4" />
-              Edit
+              {t('common.edit')}
             </Button>
           )}
           <Button onClick={() => setShowPreview(true)} variant="outline">
             <Eye className="mr-2 h-4 w-4" />
-            Preview
+            {t('common.preview')}
           </Button>
           <Button onClick={handleDuplicateProduct} variant="outline" disabled={duplicateProductMutation.isPending}>
             <Copy className="mr-2 h-4 w-4" />
-            Duplicate
+            {t('common.duplicate')}
           </Button>
           {product.canEdit && (
             <Button
@@ -219,7 +228,7 @@ export default function ProductDetailPage() {
               className="border-destructive/40 text-destructive hover:border-destructive hover:bg-destructive/5"
             >
               <Trash2 className="mr-2 h-4 w-4" />
-              Delete
+              {t('common.delete')}
             </Button>
           )}
         </div>
@@ -228,21 +237,25 @@ export default function ProductDetailPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Facts
-            title="Wine"
+            title={t('productDetail.wineSection')}
+            notSetLabel={notSet}
             rows={[
-              ['Net volume', formatVolume(product.netVolume)],
-              ['Alcohol', formatAbv(product.alcoholContent)],
-              ['Sugar content', product.sugarContent],
-              ['Appellation', product.appellation],
-              ['Country of origin', product.countryOfOrigin],
-              ['Packaging gases', product.packagingGases && (PACKAGING_GASES[product.packagingGases] || product.packagingGases)],
+              [t('productDetail.netVolume'), formatVolume(product.netVolume)],
+              [t('productDetail.alcohol'), formatAbv(product.alcoholContent)],
+              [t('productDetail.sugarContent'), product.sugarContent],
+              [t('productDetail.appellation'), product.appellation],
+              [t('productDetail.countryOfOrigin'), product.countryOfOrigin],
+              [
+                t('productDetail.packagingGases'),
+                product.packagingGases && translateOption(t, 'packagingGases', product.packagingGases),
+              ],
               ['SKU', product.sku],
               ['EAN', product.ean],
             ]}
           />
 
           <section className="rounded-[10px] border bg-card p-5 sm:p-6">
-            <h2 className="mb-4 text-base font-semibold">Ingredients</h2>
+            <h2 className="mb-4 text-base font-semibold">{t('productDetail.ingredientsSection')}</h2>
             {ingredients.length ? (
               <p className="leading-relaxed">
                 {ingredients.map((ing, i) => (
@@ -255,46 +268,49 @@ export default function ProductDetailPage() {
               </p>
             ) : (
               <p className="text-muted-foreground">
-                No ingredients linked. {product.canEdit && 'Edit the product to add them to the label.'}
+                {t('productDetail.noIngredients')} {product.canEdit && t('productDetail.editToAddIngredients')}
               </p>
             )}
           </section>
 
           <Facts
-            title="Nutrition per 100 ml"
+            title={t('productDetail.nutritionSection')}
+            notSetLabel={notSet}
             rows={[
-              ['Energy', [product.kj && `${product.kj} kJ`, product.kcal && `${product.kcal} kcal`].filter(Boolean).join(' / ')],
-              ['Fat', product.fat],
-              ['of which saturates', product.saturates],
-              ['Carbohydrates', product.carbohydrates],
-              ['of which sugars', product.sugar],
-              ['Protein', product.protein],
-              ['Salt', product.salt],
-              ['Portion size', product.portionSize],
+              [t('nutrition.energy'), [product.kj && `${product.kj} kJ`, product.kcal && `${product.kcal} kcal`].filter(Boolean).join(' / ')],
+              [t('nutrition.fat'), product.fat],
+              [t('nutrition.saturates'), product.saturates],
+              [t('nutrition.carbohydrates'), product.carbohydrates],
+              [t('nutrition.sugar'), product.sugar],
+              [t('nutrition.protein'), product.protein],
+              [t('nutrition.salt'), product.salt],
+              [t('nutrition.portionSize'), product.portionSize],
             ]}
           />
 
           <Facts
-            title="Food business operator"
+            title={t('productDetail.fboSection')}
+            notSetLabel={notSet}
             rows={[
-              ['Role', product.operatorType],
-              ['Name', product.operatorName],
-              ['Address', product.operatorAddress],
-              ['More information', product.operatorInfo],
+              [t('productDetail.role'), product.operatorType ? translateOption(t, 'operatorTypes', product.operatorType) : null],
+              [t('productDetail.name'), product.operatorName],
+              [t('productDetail.address'), product.operatorAddress],
+              [t('productDetail.moreInfo'), product.operatorInfo],
             ]}
           />
 
           <Facts
-            title="Manufacturing location"
+            title={t('productDetail.manufacturingSection')}
+            notSetLabel={notSet}
             rows={[
-              ['Facility or estate', product.manufacturingLocation],
-              ['Street address', product.manufacturingAddress],
-              ['Postal code', product.manufacturingPostalCode],
-              ['City / Town', product.manufacturingCity],
-              ['Region / Department', product.manufacturingState],
-              ['Country', product.manufacturingCountry],
+              [t('productDetail.facility'), product.manufacturingLocation],
+              [t('productDetail.streetAddress'), product.manufacturingAddress],
+              [t('productDetail.postalCode'), product.manufacturingPostalCode],
+              [t('productDetail.city'), product.manufacturingCity],
+              [t('productDetail.region'), product.manufacturingState],
+              [t('productDetail.country'), product.manufacturingCountry],
               [
-                'GPS coordinates',
+                t('productDetail.gpsCoordinates'),
                 lat && lng ? (
                   <a
                     href={`https://www.google.com/maps?q=${lat},${lng}`}
@@ -311,28 +327,28 @@ export default function ProductDetailPage() {
           />
 
           <section className="rounded-[10px] border bg-card p-5 sm:p-6">
-            <h2 className="mb-4 text-base font-semibold">Certifications and warnings</h2>
+            <h2 className="mb-4 text-base font-semibold">{t('productDetail.certAndWarningsSection')}</h2>
             <div className="flex flex-wrap gap-2">
-              {product.organic && <Badge className="bg-verified/10 text-verified hover:bg-verified/10">Organic</Badge>}
-              {product.vegetarian && <Badge className="bg-verified/10 text-verified hover:bg-verified/10">Vegetarian</Badge>}
-              {product.vegan && <Badge className="bg-verified/10 text-verified hover:bg-verified/10">Vegan</Badge>}
-              {product.pregnancyWarning && <Badge variant="outline">Pregnancy warning</Badge>}
-              {product.ageWarning && <Badge variant="outline">Under 18 warning</Badge>}
-              {product.drivingWarning && <Badge variant="outline">Driving warning</Badge>}
+              {product.organic && <Badge className="bg-verified/10 text-verified hover:bg-verified/10">{t('certifications.organic')}</Badge>}
+              {product.vegetarian && <Badge className="bg-verified/10 text-verified hover:bg-verified/10">{t('certifications.vegetarian')}</Badge>}
+              {product.vegan && <Badge className="bg-verified/10 text-verified hover:bg-verified/10">{t('certifications.vegan')}</Badge>}
+              {product.pregnancyWarning && <Badge variant="outline">{t('warnings.pregnancyBadge')}</Badge>}
+              {product.ageWarning && <Badge variant="outline">{t('warnings.ageBadge')}</Badge>}
+              {product.drivingWarning && <Badge variant="outline">{t('warnings.drivingBadge')}</Badge>}
               {!product.organic && !product.vegetarian && !product.vegan &&
                 !product.pregnancyWarning && !product.ageWarning && !product.drivingWarning && (
-                  <span className="text-muted-foreground">None set</span>
+                  <span className="text-muted-foreground">{t('productDetail.noneSet')}</span>
                 )}
             </div>
           </section>
 
           <section className="rounded-[10px] border bg-card p-5 sm:p-6">
-            <h2 className="mb-4 text-base font-semibold">Product image</h2>
+            <h2 className="mb-4 text-base font-semibold">{t('productDetail.productImageSection')}</h2>
             <div className="flex h-72 items-center justify-center overflow-hidden rounded-md bg-muted p-2">
               {product.imageUrl ? (
                 <img src={product.imageUrl} alt={product.name} className="block max-h-full max-w-full object-contain" />
               ) : (
-                <span className="text-muted-foreground">No image yet</span>
+                <span className="text-muted-foreground">{t('productDetail.noImageYet')}</span>
               )}
             </div>
             {product.canEdit ? (
@@ -344,7 +360,11 @@ export default function ProductDetailPage() {
                   disabled={uploadImageMutation.isPending}
                 >
                   <Upload className="mr-2 h-4 w-4" />
-                  {uploadImageMutation.isPending ? 'Uploading…' : product.imageUrl ? 'Replace image' : 'Upload image'}
+                  {uploadImageMutation.isPending
+                    ? t('productDetail.uploading')
+                    : product.imageUrl
+                      ? t('productDetail.replaceImage')
+                      : t('productDetail.uploadImage')}
                 </Button>
                 {product.imageUrl && (
                   <Button
@@ -353,23 +373,22 @@ export default function ProductDetailPage() {
                     onClick={() => deleteImageMutation.mutate()}
                     disabled={deleteImageMutation.isPending}
                   >
-                    Remove image
+                    {t('productDetail.removeImage')}
                   </Button>
                 )}
-                <span className="text-sm text-muted-foreground">JPG or PNG, up to 5 MB</span>
+                <span className="text-sm text-muted-foreground">{t('productDetail.imageHint')}</span>
               </div>
             ) : (
-              <p className="mt-4 text-sm text-muted-foreground">Only the product owner can change its image.</p>
+              <p className="mt-4 text-sm text-muted-foreground">{t('productDetail.onlyOwnerCanChangeImage')}</p>
             )}
           </section>
         </div>
 
         <aside className="order-first min-w-0 lg:order-none lg:sticky lg:top-24 lg:self-start">
           <section className="rounded-[10px] border bg-card p-5 sm:p-6">
-            <h2 className="text-base font-semibold">Bottle label</h2>
+            <h2 className="text-base font-semibold">{t('productDetail.bottleLabelSection')}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              100 × 120 mm back label. The QR code opens this product's public passport, with no login
-              needed.
+              {t('productDetail.bottleLabelDesc')}
             </p>
             <div className="mt-4 rounded-sm bg-muted p-4">
               <WineLabel
@@ -382,38 +401,38 @@ export default function ProductDetailPage() {
             <div className="mt-4 grid gap-2">
               <Button onClick={() => labelRef.current && downloadSvg(labelRef.current, `${product.name}-label.svg`)}>
                 <Download className="mr-2 h-4 w-4" />
-                Download label (SVG)
+                {t('productDetail.downloadLabelSvg')}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => labelRef.current && printSvg(labelRef.current, `${product.name} label`)}
               >
                 <Printer className="mr-2 h-4 w-4" />
-                Print label
+                {t('productDetail.printLabel')}
               </Button>
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="outline" onClick={downloadQr}>
                   <QrCode className="mr-2 h-4 w-4" />
-                  QR (SVG)
+                  {t('productDetail.qrSvg')}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => downloadQrPng(dppUrl, `${product.name}-dpp-qr.png`)}
                 >
                   <QrCode className="mr-2 h-4 w-4" />
-                  QR (PNG)
+                  {t('productDetail.qrPng')}
                 </Button>
               </div>
               <Button variant="outline" asChild>
                 <a href={dppUrl} target="_blank" rel="noreferrer">
                   <ExternalLink className="mr-2 h-4 w-4" />
-                  Open public passport
+                  {t('productDetail.openPublicPassport')}
                 </a>
               </Button>
             </div>
             <div className="mt-4 flex items-center gap-2 rounded-md bg-muted px-3 py-2">
               <span className="flex-1 truncate text-sm text-muted-foreground">{dppUrl}</span>
-              <Button variant="ghost" size="icon" onClick={() => handleCopyLink(dppUrl)} aria-label="Copy passport link">
+              <Button variant="ghost" size="icon" onClick={() => handleCopyLink(dppUrl)} aria-label={t('productDetail.copyPassportLink')}>
                 <Copy className="h-4 w-4" />
               </Button>
             </div>
@@ -421,13 +440,13 @@ export default function ProductDetailPage() {
               <dl className="mt-4 space-y-2 text-sm">
                 {product.externalLink && (
                   <div>
-                    <dt className="text-muted-foreground">External link</dt>
+                    <dt className="text-muted-foreground">{t('productDetail.externalLink')}</dt>
                     <dd className="truncate">{product.externalLink}</dd>
                   </div>
                 )}
                 {product.redirectLink && (
                   <div>
-                    <dt className="text-muted-foreground">Redirects to</dt>
+                    <dt className="text-muted-foreground">{t('productDetail.redirectsTo')}</dt>
                     <dd className="truncate">{product.redirectLink}</dd>
                   </div>
                 )}

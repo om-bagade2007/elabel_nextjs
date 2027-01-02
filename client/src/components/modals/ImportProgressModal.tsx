@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,7 @@ import type { ImportProgressState } from '@/lib/queryClient';
 
 interface ImportProgressModalProps {
   isOpen: boolean;
-  entityLabel: string;
+  entityLabel: 'products' | 'ingredients';
   fileName?: string;
   fileSizeBytes?: number;
   progress: ImportProgressState | null;
@@ -38,6 +39,7 @@ export default function ImportProgressModal({
   fileSizeBytes,
   progress,
 }: ImportProgressModalProps) {
+  const { t } = useTranslation();
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [maxDisplayPercent, setMaxDisplayPercent] = useState(0);
 
@@ -77,7 +79,7 @@ export default function ImportProgressModal({
 
   const displayPercent = Math.max(maxDisplayPercent, rawPercent);
   const isWaitingWithoutCounts = phase === 'processing' && !hasRowCounts;
-  const capitalizedLabel = entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1);
+  const localizedEntity = t(`pagination.${entityLabel}`);
 
   return (
     <Dialog open={isOpen}>
@@ -101,8 +103,8 @@ export default function ImportProgressModal({
             <div className="min-w-0 flex-1">
               <DialogTitle className="text-lg font-semibold">
                 {phase === 'complete'
-                  ? `${capitalizedLabel} Imported`
-                  : `Importing ${capitalizedLabel}`}
+                  ? t('importExport.importedTitle', { entity: localizedEntity })
+                  : t('importExport.importingTitle', { entity: localizedEntity })}
               </DialogTitle>
               <DialogDescription className="truncate text-sm text-muted-foreground mt-0.5">
                 {fileName ? (
@@ -111,7 +113,7 @@ export default function ImportProgressModal({
                     {fileSizeBytes ? ` · ${formatBytes(fileSizeBytes)}` : ''}
                   </>
                 ) : (
-                  `Uploading and processing your spreadsheet...`
+                  t('importExport.defaultDesc')
                 )}
               </DialogDescription>
             </div>
@@ -129,7 +131,7 @@ export default function ImportProgressModal({
               }`}
             >
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-              <span className="truncate">1. Upload</span>
+              <span className="truncate">{t('importExport.stepUpload')}</span>
             </div>
             <div
               className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 ${
@@ -141,7 +143,7 @@ export default function ImportProgressModal({
               }`}
             >
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-              <span className="truncate">2. Process</span>
+              <span className="truncate">{t('importExport.stepProcess')}</span>
             </div>
             <div
               className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 ${
@@ -151,7 +153,7 @@ export default function ImportProgressModal({
               }`}
             >
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-              <span className="truncate">3. Done</span>
+              <span className="truncate">{t('importExport.stepDone')}</span>
             </div>
           </div>
 
@@ -163,8 +165,8 @@ export default function ImportProgressModal({
                 <span className="truncate">
                   {progress?.stageMessage ||
                     (phase === 'uploading'
-                      ? 'Uploading file...'
-                      : `Importing ${entityLabel}...`)}
+                      ? t('importExport.uploadingFile')
+                      : t('importExport.importingEntity', { entity: localizedEntity }))}
                 </span>
               </span>
               <span className="shrink-0 tabular-nums text-xs font-semibold text-primary">
@@ -184,21 +186,28 @@ export default function ImportProgressModal({
             <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-muted-foreground">
               <span className="truncate">
                 {phase === 'uploading' && progress?.totalBytes
-                  ? `${formatBytes(progress.loadedBytes)} of ${formatBytes(progress.totalBytes)}`
+                  ? t('importExport.ofBytes', {
+                      loaded: formatBytes(progress.loadedBytes),
+                      total: formatBytes(progress.totalBytes),
+                    })
                   : hasRowCounts
-                    ? `${progress?.current ?? 0} of ${progress?.total} ${entityLabel} processed`
+                    ? t('importExport.processedCount', {
+                        current: progress?.current ?? 0,
+                        total: progress?.total,
+                        entity: localizedEntity,
+                      })
                     : phase === 'processing'
-                      ? `Restoring images, ingredients & ${entityLabel}...`
-                      : 'All rows saved'}
+                      ? t('importExport.restoringDetails', { entity: localizedEntity })
+                      : t('importExport.allSaved')}
               </span>
-              <span className="shrink-0 tabular-nums">Elapsed: {formatElapsed(elapsedSeconds)}</span>
+              <span className="shrink-0 tabular-nums">
+                {t('importExport.elapsed', { time: formatElapsed(elapsedSeconds) })}
+              </span>
             </div>
           </div>
 
           <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-            {phase === 'complete'
-              ? 'Refreshing your dashboard...'
-              : 'Please wait and keep this window open until the import finishes.'}
+            {phase === 'complete' ? t('importExport.refreshing') : t('importExport.keepOpen')}
           </p>
         </div>
       </DialogContent>

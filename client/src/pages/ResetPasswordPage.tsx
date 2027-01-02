@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,20 +18,22 @@ import { useAuth } from '@/lib/auth';
 import { Link } from 'wouter';
 import { z } from 'zod';
 
-const resetSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-});
+const buildResetSchema = (invalidEmail: string) =>
+  z.object({
+    email: z.string().email(invalidEmail),
+  });
 
-type ResetFormData = z.infer<typeof resetSchema>;
+type ResetFormData = z.infer<ReturnType<typeof buildResetSchema>>;
 
 export default function ResetPasswordPage() {
+  const { t } = useTranslation();
   const { resetPassword } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
 
   const form = useForm<ResetFormData>({
-    resolver: zodResolver(resetSchema),
+    resolver: zodResolver(buildResetSchema(t('auth.validationInvalidEmail'))),
     defaultValues: {
       email: '',
     },
@@ -46,22 +49,22 @@ export default function ResetPasswordPage() {
       if (result.success) {
         setEmailSent(true);
         toast({
-          title: 'Reset email sent!',
-          description: 'Please check your email for the password reset link.',
+          title: t('auth.resetSentTitle'),
+          description: t('auth.resetSentDescription'),
         });
       } else {
         console.error('Password reset failed:', result.error);
         toast({
-          title: 'Failed to send reset email',
-          description: result.error || 'Please try again',
+          title: t('auth.resetFailedTitle'),
+          description: result.error || t('common.tryAgain'),
           variant: 'destructive',
         });
       }
     } catch (error) {
       console.error('Password reset error:', error);
       toast({
-        title: 'Error',
-        description: 'An unexpected error occurred',
+        title: t('common.error'),
+        description: t('common.unexpectedError'),
         variant: 'destructive',
       });
     } finally {
@@ -73,24 +76,23 @@ export default function ResetPasswordPage() {
     <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Reset Password</CardTitle>
+          <CardTitle>{t('auth.resetTitle')}</CardTitle>
           <CardDescription>
-            Enter your email address and we'll send you a link to reset your password
+            {t('auth.resetSubtitle')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {emailSent ? (
             <div className="text-center space-y-4">
-              <h3 className="text-lg font-medium">Check your email</h3>
+              <h3 className="text-lg font-medium">{t('auth.checkEmailTitle')}</h3>
               <p className="text-muted-foreground">
-                We've sent you instructions to reset your password. If you don't see the email,
-                check your spam folder.
+                {t('auth.checkEmailDescription')}
               </p>
               <Button variant="outline" className="mt-4" onClick={() => setEmailSent(false)}>
-                Try again
+                {t('common.tryAgain')}
               </Button>
               <Link href="/login" className="mt-4 block font-medium text-primary underline underline-offset-4">
-                Back to login
+                {t('auth.backToLogin')}
               </Link>
             </div>
           ) : (
@@ -101,10 +103,10 @@ export default function ResetPasswordPage() {
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <FormLabel>{t('auth.emailLabel')}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="Enter your email"
+                          placeholder={t('auth.emailPlaceholder')}
                           type="email"
                           {...field}
                           disabled={isLoading}
@@ -115,12 +117,12 @@ export default function ResetPasswordPage() {
                   )}
                 />
                 <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Sending...' : 'Send Reset Link'}
+                  {isLoading ? t('auth.sending') : t('auth.sendResetLink')}
                 </Button>
 
                 <div className="text-center mt-4">
                   <Link href="/login" className="font-medium text-primary underline underline-offset-4">
-                    Back to login
+                    {t('auth.backToLogin')}
                   </Link>
                 </div>
               </form>
